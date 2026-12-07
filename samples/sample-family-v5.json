@@ -1,0 +1,299 @@
+{
+  "appName": "つむぎ",
+  "version": "5.0",
+  "topId": "p09",
+  "description": "動作確認用の架空家族データ（実在の個人情報・写真データは含みません）",
+  "people": [
+    {
+      "id": "p01",
+      "name": "紡木 源蔵",
+      "role": "祖父",
+      "gender": "男性",
+      "birth": "1938-04-10",
+      "era": "昭和初期",
+      "photoNote": "架空アルバムA・1ページ目（サンプル）",
+      "photoData": "",
+      "job": "家具職人",
+      "trait": "手先が器用で口数は少ないが家族思い"
+    },
+    {
+      "id": "p02",
+      "name": "紡木 梅",
+      "role": "祖母",
+      "gender": "女性",
+      "birth": "1941-09-22",
+      "era": "昭和初期",
+      "photoNote": "架空アルバムA・2ページ目（サンプル）",
+      "photoData": "",
+      "job": "和裁師",
+      "trait": "季節の行事を大切にし、料理が得意"
+    },
+    {
+      "id": "p03",
+      "name": "紡木 幸男",
+      "role": "大叔父",
+      "gender": "男性",
+      "birth": "1943-02-15",
+      "era": "昭和初期",
+      "photoNote": "親情報が未登録のため直接兄弟関係で紐付け確認用",
+      "photoData": "",
+      "job": "郵便局員",
+      "trait": "切手収集と囲碁が趣味の穏やかな人柄"
+    },
+    {
+      "id": "p04",
+      "name": "紡木 健太郎",
+      "role": "父",
+      "gender": "男性",
+      "birth": "1966-07-03",
+      "era": "昭和後期",
+      "photoNote": "架空アルバムB・表紙（サンプル）",
+      "photoData": "",
+      "job": "建築士",
+      "trait": "古い木造建築の修繕に関心が高い"
+    },
+    {
+      "id": "p05",
+      "name": "紡木 陽子",
+      "role": "母",
+      "gender": "女性",
+      "birth": "1968-11-18",
+      "era": "昭和後期",
+      "photoNote": "架空アルバムB・5ページ目（サンプル）",
+      "photoData": "",
+      "job": "図書館司書",
+      "trait": "郷土史や昔話の調べ物が得意"
+    },
+    {
+      "id": "p06",
+      "name": "風見 美咲",
+      "role": "叔母",
+      "gender": "女性",
+      "birth": "1970-03-25",
+      "era": "昭和後期",
+      "photoNote": "架空工房パンフレット掲載写真（サンプル）",
+      "photoData": "",
+      "job": "陶芸家",
+      "trait": "行動力があり、親戚の集まりのムードメーカー"
+    },
+    {
+      "id": "p07",
+      "name": "紡木 誠",
+      "role": "叔父（養子）",
+      "gender": "男性",
+      "birth": "1972-08-12",
+      "era": "昭和後期",
+      "photoNote": "養親子（破線）と同世代配置の検証用",
+      "photoData": "",
+      "job": "保育士",
+      "trait": "子ども好きでアコーディオンの演奏が上手"
+    },
+    {
+      "id": "p08",
+      "name": "風見 翔太",
+      "role": "義叔父",
+      "gender": "男性",
+      "birth": "1969-05-30",
+      "era": "昭和後期",
+      "photoNote": "架空店舗オープン記念写真（サンプル）",
+      "photoData": "",
+      "job": "珈琲焙煎士",
+      "trait": "豆の産地巡りとキャンプが趣味"
+    },
+    {
+      "id": "p09",
+      "name": "紡木 蓮",
+      "role": "本人",
+      "gender": "男性",
+      "birth": "1995-06-14",
+      "era": "平成",
+      "photoNote": "架空プロフィール画像用メモ（サンプル）",
+      "photoData": "",
+      "job": "Webデザイナー",
+      "trait": "家系図や古い写真のデジタル整理を担当"
+    },
+    {
+      "id": "p10",
+      "name": "紡木 葵",
+      "role": "妹",
+      "gender": "女性",
+      "birth": "1998-12-01",
+      "era": "平成",
+      "photoNote": "架空アルバムC・3ページ目（サンプル）",
+      "photoData": "",
+      "job": "薬剤師",
+      "trait": "計画性があり、旅行のしおり作りが得意"
+    },
+    {
+      "id": "p11",
+      "name": "星野 結衣",
+      "role": "配偶者",
+      "gender": "女性",
+      "birth": "1996-01-20",
+      "era": "平成",
+      "photoNote": "架空スケッチブック保管（サンプル）",
+      "photoData": "",
+      "job": "イラストレーター",
+      "trait": "草花の水彩画とパン作りが日課"
+    },
+    {
+      "id": "p12",
+      "name": "風見 湊",
+      "role": "いとこ（養子）",
+      "gender": "男性",
+      "birth": "2001-10-05",
+      "era": "平成",
+      "photoNote": "2世代目の養親子検証用（サンプル）",
+      "photoData": "",
+      "job": "大学生",
+      "trait": "天体観測サークル所属で写真が趣味"
+    },
+    {
+      "id": "p13",
+      "name": "紡木 ひまり",
+      "role": "長女",
+      "gender": "女性",
+      "birth": "2024-04-02",
+      "era": "令和",
+      "photoNote": "4世代目表示の検証用（サンプル）",
+      "photoData": "",
+      "job": "",
+      "trait": "好奇心旺盛で絵本とお散歩が大好き"
+    }
+  ],
+  "relations": [
+    {
+      "id": "r01",
+      "type": "spouse",
+      "fromId": "p01",
+      "toId": "p02",
+      "note": "祖父母の婚姻関係"
+    },
+    {
+      "id": "r02",
+      "type": "sibling",
+      "fromId": "p01",
+      "toId": "p03",
+      "note": "共通の親が未登録のため補助として直接登録した兄弟関係"
+    },
+    {
+      "id": "r03",
+      "type": "parent_child",
+      "fromId": "p01",
+      "toId": "p04",
+      "note": "実親子（父方祖父から父へ）"
+    },
+    {
+      "id": "r04",
+      "type": "parent_child",
+      "fromId": "p02",
+      "toId": "p04",
+      "note": "実親子（父方祖母から父へ）"
+    },
+    {
+      "id": "r05",
+      "type": "parent_child",
+      "fromId": "p01",
+      "toId": "p06",
+      "note": "実親子（p04と共通の親を持つため表示上で兄弟姉妹を導出）"
+    },
+    {
+      "id": "r06",
+      "type": "parent_child",
+      "fromId": "p02",
+      "toId": "p06",
+      "note": "実親子（p04と共通の親を持つため表示上で兄弟姉妹を導出）"
+    },
+    {
+      "id": "r07",
+      "type": "adopt",
+      "fromId": "p01",
+      "toId": "p07",
+      "note": "養親子（破線表示・第2世代配置の確認用）"
+    },
+    {
+      "id": "r08",
+      "type": "adopt",
+      "fromId": "p02",
+      "toId": "p07",
+      "note": "養親子（破線表示・第2世代配置の確認用）"
+    },
+    {
+      "id": "r09",
+      "type": "spouse",
+      "fromId": "p04",
+      "toId": "p05",
+      "note": "父母の婚姻関係"
+    },
+    {
+      "id": "r10",
+      "type": "spouse",
+      "fromId": "p06",
+      "toId": "p08",
+      "note": "叔母夫婦の婚姻関係"
+    },
+    {
+      "id": "r11",
+      "type": "parent_child",
+      "fromId": "p04",
+      "toId": "p09",
+      "note": "実親子（父から本人へ）"
+    },
+    {
+      "id": "r12",
+      "type": "parent_child",
+      "fromId": "p05",
+      "toId": "p09",
+      "note": "実親子（母から本人へ）"
+    },
+    {
+      "id": "r13",
+      "type": "parent_child",
+      "fromId": "p04",
+      "toId": "p10",
+      "note": "実親子（p09と共通の親を持つため表示上で兄妹を導出）"
+    },
+    {
+      "id": "r14",
+      "type": "parent_child",
+      "fromId": "p05",
+      "toId": "p10",
+      "note": "実親子（p09と共通の親を持つため表示上で兄妹を導出）"
+    },
+    {
+      "id": "r15",
+      "type": "spouse",
+      "fromId": "p09",
+      "toId": "p11",
+      "note": "本人夫婦の婚姻関係"
+    },
+    {
+      "id": "r16",
+      "type": "adopt",
+      "fromId": "p06",
+      "toId": "p12",
+      "note": "養親子（叔母からいとこへ・破線表示確認用）"
+    },
+    {
+      "id": "r17",
+      "type": "adopt",
+      "fromId": "p08",
+      "toId": "p12",
+      "note": "養親子（義叔父からいとこへ・破線表示確認用）"
+    },
+    {
+      "id": "r18",
+      "type": "parent_child",
+      "fromId": "p09",
+      "toId": "p13",
+      "note": "実親子（第4世代・本人から長女へ）"
+    },
+    {
+      "id": "r19",
+      "type": "parent_child",
+      "fromId": "p11",
+      "toId": "p13",
+      "note": "実親子（第4世代・配偶者から長女へ）"
+    }
+  ]
+}

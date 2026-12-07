@@ -1,0 +1,21 @@
+# 生成物・ローカル出力ディレクトリ（ロック付きHTMLや実データの誤コミット防止）
+outputs/
+
+# ローカル用の実データ・バックアップJSON
+*.local.json
+*.private.json
+
+# 環境変数・シークレット
+.env
+.env.local
+.env.*.local
+
+# OS・エディタ生成ファイル
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# 将来の React + TypeScript + Vite 移行時に向けたビルド成果物・依存関係
+node_modules/
+dist/
