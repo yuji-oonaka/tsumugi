@@ -1,0 +1,3263 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>つむぎ — 家系図ビューア＆エディタ v5</title>
+  <style>
+    :root {
+      --bg-canvas: #faf7f2;
+      --bg-dot: #e2dac9;
+      --bg-surface: #ffffff;
+      --bg-sub: #f4efe6;
+      --bg-hover: #efe8da;
+      --border: #dfd6c5;
+      --border-strong: #c8bca6;
+      --text-main: #24211c;
+      --text-sub: #6c655a;
+      --text-muted: #938b7f;
+
+      --accent: #2b4c6f;
+      --accent-hover: #213c59;
+      --accent-soft: #e8eff6;
+
+      --adopt-color: #2f6f5e;
+      --spouse-color: #b8534b;
+      --sibling-color: #9c7432;
+
+      --lock-bg: #f6eedc;
+      --lock-text: #7d5918;
+      --unlock-bg: #e4f2eb;
+      --unlock-text: #225c42;
+      --danger: #b53a32;
+      --danger-soft: #fbeceb;
+      --warn-bg: #fff5dd;
+      --warn-border: #e5c36b;
+      --warn-text: #6e4e0d;
+
+      --shadow-sm: 0 2px 6px rgba(36, 33, 28, 0.06);
+      --shadow-md: 0 6px 18px rgba(36, 33, 28, 0.1);
+      --shadow-lg: 0 12px 32px rgba(36, 33, 28, 0.16);
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif;
+      color: var(--text-main);
+      background: var(--bg-canvas);
+      overflow: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      border-radius: 7px;
+      padding: 6px 11px;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--bg-hover);
+    }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.danger {
+      color: var(--danger);
+      border-color: #dfada9;
+      background: #fff;
+    }
+
+    button.danger:hover:not(:disabled) {
+      background: var(--danger-soft);
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 7px 10px;
+      background: #fff;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(43, 76, 111, 0.25);
+      border-color: var(--accent);
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* ヘッダー */
+    .app-header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 20;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-left, .header-center, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-right: 4px;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-pill.locked {
+      background: var(--lock-bg);
+      color: var(--lock-text);
+      border: 1px solid #e4cf9b;
+    }
+
+    .status-pill.unlocked {
+      background: var(--unlock-bg);
+      color: var(--unlock-text);
+      border: 1px solid #add5c2;
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg-sub);
+    }
+
+    .segmented button {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .segmented button + button {
+      border-left: 1px solid var(--border);
+    }
+
+    .segmented button.active {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .top-select-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .top-select-wrap select {
+      width: auto;
+      min-width: 140px;
+      max-width: 210px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    /* 警告バナー */
+    .alert-banner {
+      background: var(--warn-bg);
+      border-bottom: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      padding: 7px 14px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 15;
+    }
+
+    .alert-banner.hidden {
+      display: none;
+    }
+
+    /* メインワークスペース */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+    }
+
+    .canvas-area {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--bg-dot) 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+    }
+
+    .canvas-area.dragging {
+      cursor: grabbing;
+    }
+
+    .tree-stage {
+      position: relative;
+      transform-origin: 0 0;
+      min-width: 100%;
+      min-height: 100%;
+    }
+
+    #tree-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+
+    #tree-nodes {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    /* 人物カード（表面は写真＋名前＋続柄ラベルのみ） */
+    .person-card {
+      position: absolute;
+      width: 164px;
+      height: 102px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+      user-select: none;
+    }
+
+    .person-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--accent);
+    }
+
+    .person-card.is-selected {
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 0 3px rgba(43, 76, 111, 0.18), var(--shadow-md);
+    }
+
+    .person-card.is-top::after {
+      content: "基準";
+      position: absolute;
+      top: -9px;
+      right: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .card-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--bg-sub);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--accent);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .card-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-name {
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.25;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-role {
+      font-size: 11px;
+      color: var(--text-sub);
+      background: var(--bg-sub);
+      padding: 1px 7px;
+      border-radius: 999px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* 凡例・ズームコントロール */
+    .canvas-overlay-bottom-left {
+      position: fixed;
+      left: 14px;
+      bottom: 14px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 12px;
+      box-shadow: var(--shadow-sm);
+      font-size: 11px;
+      z-index: 12;
+      pointer-events: auto;
+      max-width: 340px;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-main);
+    }
+
+    .legend-note {
+      color: var(--text-muted);
+      font-size: 10px;
+      line-height: 1.35;
+    }
+
+    .zoom-controls {
+      position: fixed;
+      right: 16px;
+      bottom: 14px;
+      display: flex;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px;
+      box-shadow: var(--shadow-sm);
+      z-index: 12;
+    }
+
+    .zoom-controls.drawer-open {
+      right: 424px;
+    }
+
+    /* 右詳細ドロワー */
+    .drawer {
+      width: 408px;
+      max-width: 92vw;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border);
+      box-shadow: -4px 0 18px rgba(36, 33, 28, 0.08);
+      display: flex;
+      flex-direction: column;
+      z-index: 18;
+    }
+
+    .drawer.hidden {
+      display: none;
+    }
+
+    .drawer-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-sub);
+    }
+
+    .drawer-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .drawer-section {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .drawer-section h3 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--accent);
+      border-bottom: 1px solid var(--bg-sub);
+      padding-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .profile-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .profile-avatar-lg {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-sub);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .profile-avatar-lg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 6px 8px;
+      font-size: 12px;
+    }
+
+    .meta-label {
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .meta-val {
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-field label {
+      font-size: 11px;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .rel-chip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rel-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      background: var(--bg-sub);
+      border-radius: 7px;
+      font-size: 12px;
+    }
+
+    .rel-item-main {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .rel-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .rel-tag.parent_child { background: var(--accent); }
+    .rel-tag.adopt { background: var(--adopt-color); }
+    .rel-tag.spouse { background: var(--spouse-color); }
+    .rel-tag.sibling { background: var(--sibling-color); }
+
+    .rel-person-link {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: underline;
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .locked-notice {
+      background: var(--lock-bg);
+      border: 1px solid #e4cf9b;
+      color: var(--lock-text);
+      padding: 9px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .expand-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .expand-tabs button {
+      justify-content: center;
+      padding: 6px 4px;
+      font-size: 11px;
+    }
+
+    .expand-tabs button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 22, 18, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 15px;
+      background: var(--bg-sub);
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .modal-footer {
+      padding: 11px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--bg-sub);
+    }
+
+    .error-list {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .error-item {
+      border: 1px solid #e6b8b5;
+      background: var(--danger-soft);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12px;
+    }
+
+    .error-item strong {
+      color: var(--danger);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .error-fix {
+      color: var(--text-main);
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px dashed #e2b4b0;
+    }
+
+    .toast-container {
+      position: fixed;
+      top: 62px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 60;
+      max-width: 360px;
+    }
+
+    .toast {
+      background: #24211c;
+      color: #fff;
+      padding: 9px 13px;
+      border-radius: 8px;
+      font-size: 12px;
+      box-shadow: var(--shadow-md);
+      line-height: 1.4;
+    }
+
+    .toast.error { background: var(--danger); }
+    .toast.warn { background: #8f6214; }
+    .toast.success { background: #265c42; }
+
+    .small-hint {
+      font-size: 11px;
+      color: var(--text-sub);
+      line-height: 1.45;
+    }
+
+    @media (max-width: 820px) {
+      .drawer {
+        position: fixed;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 100vw;
+      }
+      .zoom-controls.drawer-open {
+        right: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand">
+          <span class="brand-title">つむぎ</span>
+          <span class="brand-sub">家系図 v5</span>
+        </div>
+        <span id="lock-badge" class="status-pill locked">🔒 閲覧ロック中</span>
+      </div>
+
+      <div class="header-center">
+        <div class="segmented" role="group" aria-label="表示モード">
+          <button type="button" id="mode-all" data-mode="all" class="active">全体ツリー</button>
+          <button type="button" id="mode-focus" data-mode="focus">フォーカス</button>
+          <button type="button" id="mode-ancestors" data-mode="ancestors">上へさかのぼる</button>
+        </div>
+        <label class="top-select-wrap">
+          <span>基準人物:</span>
+          <select id="top-person-select"></select>
+        </label>
+      </div>
+
+      <div class="header-right">
+        <button type="button" id="btn-auth">🔓 管理者ログイン</button>
+        <button type="button" id="btn-change-pw" class="hidden-when-locked" disabled>🔑 PW変更</button>
+        <button type="button" id="btn-export-json" disabled>💾 JSON保存</button>
+        <button type="button" id="btn-import-json" disabled>📂 JSON読込</button>
+        <button type="button" id="btn-export-csv" disabled>📄 CSV出力</button>
+        <button type="button" id="btn-export-html" disabled>🔐 ロック付きHTML保存</button>
+        <button type="button" id="btn-load-sample" disabled>🌱 サンプル家族</button>
+        <button type="button" id="btn-reset-self" disabled>👤 自分1人で開始</button>
+        <input type="file" id="json-file-input" accept=".json,application/json" style="display:none" />
+      </div>
+    </header>
+
+    <div id="default-pw-banner" class="alert-banner hidden">
+      <span>⚠️ 現在、初期パスワード（<code>1234</code>）のままです。誤操作防止のため、初回ログイン後すぐにパスワードを変更してください。</span>
+      <button type="button" id="btn-banner-change-pw">今すぐ変更する</button>
+    </div>
+
+    <div id="storage-warn-banner" class="alert-banner hidden">
+      <span id="storage-warn-text"></span>
+      <button type="button" id="btn-close-storage-warn">閉じる</button>
+    </div>
+
+    <main class="workspace">
+      <div id="canvas-area" class="canvas-area">
+        <div id="tree-stage" class="tree-stage">
+          <svg id="tree-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div id="tree-nodes"></div>
+        </div>
+      </div>
+
+      <aside id="detail-drawer" class="drawer hidden" aria-label="人物詳細ドロワー">
+        <div class="drawer-header">
+          <span class="drawer-title" id="drawer-title">人物の詳細</span>
+          <button type="button" id="btn-close-drawer">✕ 閉じる</button>
+        </div>
+        <div id="drawer-body" class="drawer-body"></div>
+      </aside>
+    </main>
+
+    <div class="canvas-overlay-bottom-left">
+      <div class="legend-row">
+        <span class="legend-item">
+          <svg width="24" height="10"><line x1="0" y1="5" x2="24" y2="5" stroke="#2b4c6f" stroke-width="2.4" /></svg>
+          実親子
+        </span>
+        <span class="legend-item">
+          <svg width="24" height="10"><line x1="0" y1="5" x2="24" y2="5" stroke="#2f6f5e" stroke-width="2.4" stroke-dasharray="6 4" /></svg>
+          養親子
+        </span>
+        <span class="legend-item">
+          <svg width="24" height="10"><line x1="0" y1="5" x2="24" y2="5" stroke="#b8534b" stroke-width="2.4" stroke-dasharray="5 3" /></svg>
+          配偶
+        </span>
+        <span class="legend-item">
+          <svg width="24" height="10"><line x1="0" y1="5" x2="24" y2="5" stroke="#9c7432" stroke-width="2.4" stroke-dasharray="2 4" stroke-linecap="round" /></svg>
+          兄弟姉妹
+        </span>
+      </div>
+      <div class="legend-note">
+        ※ 同じ2人間は常に1本のみ描画（優先順位: 実親子 ＞ 養親子 ＞ 配偶 ＞ 兄弟）
+      </div>
+    </div>
+
+    <div id="zoom-controls" class="zoom-controls">
+      <button type="button" id="btn-zoom-out" title="縮小">－</button>
+      <button type="button" id="btn-zoom-reset" title="100%へ戻す">100%</button>
+      <button type="button" id="btn-zoom-in" title="拡大">＋</button>
+    </div>
+  </div>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <span id="modal-title">通知</span>
+        <button type="button" id="btn-modal-close">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- ロック付きHTML書き出し時にデータとパスワードハッシュを埋め込む領域 -->
+  <script id="tsumugi-embedded-data" type="application/json"></script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. 状態・ストレージ層（State & Persistence）
+      //    人物配列・関係配列・表示モード・基準人物・ロック状態・ハッシュ管理と
+      //    localStorage への読み書き・容量超過検知のみを担当する。
+      // =========================================================================
+      const StateStore = (function () {
+        const STORAGE_PREFIX = "tsumugi_v5_state_";
+
+        // file:// 環境（非セキュアコンテキスト）でも動作する Pure JS SHA-256
+        function sha256(ascii) {
+          function rightRotate(value, amount) {
+            return (value >>> amount) | (value << (32 - amount));
+          }
+          const maxWord = Math.pow(2, 32);
+          const result = "";
+          const words = [];
+          const bytes = unescape(encodeURIComponent(ascii));
+          const asciiBitLength = bytes.length * 8;
+          const hash = (sha256.h = sha256.h || []);
+          const k = (sha256.k = sha256.k || []);
+          let primeCounter = k.length;
+          const isComposite = {};
+
+          for (let candidate = 2; primeCounter < 64; candidate++) {
+            if (!isComposite[candidate]) {
+              for (let i = 0; i < 313; i += candidate) {
+                isComposite[i] = candidate;
+              }
+              hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+              k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+            }
+          }
+
+          let padded = bytes + "\x80";
+          while ((padded.length % 64) - 56) padded += "\x00";
+          for (let i = 0; i < padded.length; i++) {
+            const j = padded.charCodeAt(i);
+            if (j >> 8) return "";
+            words[i >> 2] |= j << (((3 - i) % 4) * 8);
+          }
+          words[words.length] = (asciiBitLength / maxWord) | 0;
+          words[words.length] = asciiBitLength;
+
+          const h = hash.slice(0, 8);
+          for (let j = 0; j < words.length; ) {
+            const w = words.slice(j, (j += 16));
+            const oldHash = h.slice(0);
+            for (let i = 0; i < 64; i++) {
+              const w15 = w[i - 15];
+              const w2 = w[i - 2];
+              const a = h[0];
+              const e = h[4];
+              const temp1 =
+                h[7] +
+                (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+                ((e & h[5]) ^ (~e & h[6])) +
+                k[i] +
+                (w[i] =
+                  i < 16
+                    ? w[i]
+                    : (w[i - 16] +
+                        (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                        w[i - 7] +
+                        (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+                      0);
+              const temp2 =
+                (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+                ((a & h[1]) ^ (a & h[2]) ^ (h[1] & h[2]));
+              h[7] = h[6];
+              h[6] = h[5];
+              h[5] = h[4];
+              h[4] = (h[3] + temp1) | 0;
+              h[3] = h[2];
+              h[2] = h[1];
+              h[1] = h[0];
+              h[0] = (temp1 + temp2) | 0;
+            }
+            for (let i = 0; i < 8; i++) {
+              h[i] = (h[i] + oldHash[i]) | 0;
+            }
+          }
+
+          let out = result;
+          for (let i = 0; i < 8; i++) {
+            for (let j = 3; j + 1; j--) {
+              const b = (h[i] >> (j * 8)) & 255;
+              out += (b < 16 ? "0" : "") + b.toString(16);
+            }
+          }
+          return out;
+        }
+
+        const DEFAULT_PW_HASH = sha256("1234");
+
+        function createInitialSelfDataset() {
+          return {
+            topId: "p_self",
+            people: [
+              {
+                id: "p_self",
+                name: "つむぎ（自分）",
+                role: "本人",
+                gender: "",
+                birth: "",
+                era: "",
+                photoNote: "",
+                photoData: "",
+                job: "",
+                trait: ""
+              }
+            ],
+            relations: []
+          };
+        }
+
+        function createSampleDataset() {
+          return {
+            topId: "p09",
+            people: [
+              { id: "p01", name: "紡木 源蔵", role: "祖父", gender: "男性", birth: "1938-04-10", era: "昭和初期", photoNote: "架空アルバムA・1ページ目", photoData: "", job: "家具職人", trait: "手先が器用で家族思い" },
+              { id: "p02", name: "紡木 梅", role: "祖母", gender: "女性", birth: "1941-09-22", era: "昭和初期", photoNote: "架空アルバムA・2ページ目", photoData: "", job: "和裁師", trait: "季節の行事を大切にする" },
+              { id: "p03", name: "紡木 幸男", role: "大叔父", gender: "男性", birth: "1943-02-15", era: "昭和初期", photoNote: "親未登録・直接兄弟補助の例", photoData: "", job: "郵便局員", trait: "囲碁が趣味の穏やかな人柄" },
+              { id: "p04", name: "紡木 健太郎", role: "父", gender: "男性", birth: "1966-07-03", era: "昭和後期", photoNote: "架空アルバムB・表紙", photoData: "", job: "建築士", trait: "木造建築の修繕が得意" },
+              { id: "p05", name: "紡木 陽子", role: "母", gender: "女性", birth: "1968-11-18", era: "昭和後期", photoNote: "架空アルバムB・5ページ目", photoData: "", job: "図書館司書", trait: "郷土史の調べ物が得意" },
+              { id: "p06", name: "風見 美咲", role: "叔母", gender: "女性", birth: "1970-03-25", era: "昭和後期", photoNote: "架空工房パンフレット", photoData: "", job: "陶芸家", trait: "親戚の集まりのムードメーカー" },
+              { id: "p07", name: "紡木 誠", role: "叔父（養子）", gender: "男性", birth: "1972-08-12", era: "昭和後期", photoNote: "養親子（破線）検証用", photoData: "", job: "保育士", trait: "アコーディオンの演奏が上手" },
+              { id: "p08", name: "風見 翔太", role: "義叔父", gender: "男性", birth: "1969-05-30", era: "昭和後期", photoNote: "架空店舗オープン記念", photoData: "", job: "珈琲焙煎士", trait: "キャンプと豆の産地巡りが趣味" },
+              { id: "p09", name: "紡木 蓮", role: "本人", gender: "男性", birth: "1995-06-14", era: "平成", photoNote: "架空プロフィール", photoData: "", job: "Webデザイナー", trait: "家系図と写真の整理を担当" },
+              { id: "p10", name: "紡木 葵", role: "妹", gender: "女性", birth: "1998-12-01", era: "平成", photoNote: "架空アルバムC・3ページ目", photoData: "", job: "薬剤師", trait: "旅行のしおり作りが得意" },
+              { id: "p11", name: "星野 結衣", role: "配偶者", gender: "女性", birth: "1996-01-20", era: "平成", photoNote: "架空スケッチブック", photoData: "", job: "イラストレーター", trait: "草花の水彩画とパン作り" },
+              { id: "p12", name: "風見 湊", role: "いとこ（養子）", gender: "男性", birth: "2001-10-05", era: "平成", photoNote: "養親子2例目", photoData: "", job: "大学生", trait: "天体観測サークル所属" },
+              { id: "p13", name: "紡木 ひまり", role: "長女", gender: "女性", birth: "2024-04-02", era: "令和", photoNote: "4世代目表示の検証用", photoData: "", job: "", trait: "絵本とお散歩が大好き" }
+            ],
+            relations: [
+              { id: "r01", type: "spouse", fromId: "p01", toId: "p02", note: "祖父母の婚姻関係" },
+              { id: "r02", type: "sibling", fromId: "p01", toId: "p03", note: "共通の親未登録のため補助として直接登録" },
+              { id: "r03", type: "parent_child", fromId: "p01", toId: "p04", note: "実親子" },
+              { id: "r04", type: "parent_child", fromId: "p02", toId: "p04", note: "実親子" },
+              { id: "r05", type: "parent_child", fromId: "p01", toId: "p06", note: "実親子（兄弟導出確認用）" },
+              { id: "r06", type: "parent_child", fromId: "p02", toId: "p06", note: "実親子（兄弟導出確認用）" },
+              { id: "r07", type: "adopt", fromId: "p01", toId: "p07", note: "養親子（破線）" },
+              { id: "r08", type: "adopt", fromId: "p02", toId: "p07", note: "養親子（破線）" },
+              { id: "r09", type: "spouse", fromId: "p04", toId: "p05", note: "父母の婚姻関係" },
+              { id: "r10", type: "spouse", fromId: "p06", toId: "p08", note: "叔母夫婦の婚姻関係" },
+              { id: "r11", type: "parent_child", fromId: "p04", toId: "p09", note: "実親子" },
+              { id: "r12", type: "parent_child", fromId: "p05", toId: "p09", note: "実親子" },
+              { id: "r13", type: "parent_child", fromId: "p04", toId: "p10", note: "実親子（兄妹導出確認用）" },
+              { id: "r14", type: "parent_child", fromId: "p05", toId: "p10", note: "実親子（兄妹導出確認用）" },
+              { id: "r15", type: "spouse", fromId: "p09", toId: "p11", note: "本人夫婦の婚姻関係" },
+              { id: "r16", type: "adopt", fromId: "p06", toId: "p12", note: "養親子（破線）" },
+              { id: "r17", type: "adopt", fromId: "p08", toId: "p12", note: "養親子（破線）" },
+              { id: "r18", type: "parent_child", fromId: "p09", toId: "p13", note: "実親子（4世代目）" },
+              { id: "r19", type: "parent_child", fromId: "p11", toId: "p13", note: "実親子（4世代目）" }
+            ]
+          };
+        }
+
+        function readEmbeddedData() {
+          if (typeof document === "undefined") return null;
+          const el = document.getElementById("tsumugi-embedded-data");
+          if (!el || !el.textContent || !el.textContent.trim()) return null;
+          try {
+            return JSON.parse(el.textContent);
+          } catch (e) {
+            return null;
+          }
+        }
+
+        function normalizePerson(raw) {
+          return {
+            id: String(raw && raw.id ? raw.id : ""),
+            name: String(raw && raw.name != null ? raw.name : ""),
+            role: String(raw && raw.role != null ? raw.role : ""),
+            gender: ["", "男性", "女性", "その他"].includes(raw && raw.gender) ? raw.gender : "",
+            birth: String(raw && raw.birth != null ? raw.birth : ""),
+            era: String(raw && raw.era != null ? raw.era : ""),
+            photoNote: String(raw && raw.photoNote != null ? raw.photoNote : ""),
+            photoData: String(raw && raw.photoData != null ? raw.photoData : ""),
+            job: String(raw && raw.job != null ? raw.job : ""),
+            trait: String(raw && raw.trait != null ? raw.trait : "")
+          };
+        }
+
+        function normalizeRelation(raw) {
+          return {
+            id: String(raw && raw.id ? raw.id : ""),
+            type: String(raw && raw.type ? raw.type : ""),
+            fromId: String(raw && raw.fromId ? raw.fromId : ""),
+            toId: String(raw && raw.toId ? raw.toId : ""),
+            note: String(raw && raw.note != null ? raw.note : "")
+          };
+        }
+
+        function createStore() {
+          const embedded = readEmbeddedData();
+          const namespace = embedded && embedded.storageNamespace ? String(embedded.storageNamespace) : "default";
+          const storageKey = STORAGE_PREFIX + namespace;
+
+          let saved = null;
+          if (typeof localStorage !== "undefined") {
+            try {
+              const raw = localStorage.getItem(storageKey);
+              if (raw) saved = JSON.parse(raw);
+            } catch (e) {
+              saved = null;
+            }
+          }
+
+          // 埋め込みHTML（ロック付き書き出しファイル）を初めて開いた場合など
+          const source = saved && Array.isArray(saved.people) && saved.people.length > 0
+            ? saved
+            : embedded && Array.isArray(embedded.people) && embedded.people.length > 0
+              ? embedded
+              : createInitialSelfDataset();
+
+          const people = (source.people || []).map(normalizePerson);
+          const relations = (source.relations || []).map(normalizeRelation);
+          const fallbackTop = people[0] ? people[0].id : "";
+          const topId = people.some((p) => p.id === source.topId) ? source.topId : fallbackTop;
+
+          const passwordHash =
+            (saved && saved.passwordHash) ||
+            (embedded && embedded.passwordHash) ||
+            DEFAULT_PW_HASH;
+
+          // 初期状態は常に閲覧ロック（isLocked: true）
+          const state = {
+            storageNamespace: namespace,
+            storageKey: storageKey,
+            people: people,
+            relations: relations,
+            viewMode: ["all", "focus", "ancestors"].includes(source.viewMode) ? source.viewMode : "all",
+            topId: topId,
+            selectedId: topId,
+            isLocked: true,
+            passwordHash: passwordHash,
+            isDefaultPassword: passwordHash === DEFAULT_PW_HASH
+          };
+
+          function persist() {
+            if (typeof localStorage === "undefined") {
+              return { ok: true };
+            }
+            const payload = {
+              version: "5.0",
+              people: state.people,
+              relations: state.relations,
+              viewMode: state.viewMode,
+              topId: state.topId,
+              passwordHash: state.passwordHash
+            };
+            try {
+              localStorage.setItem(state.storageKey, JSON.stringify(payload));
+              return { ok: true };
+            } catch (err) {
+              const isQuota =
+                err &&
+                (err.name === "QuotaExceededError" ||
+                  err.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+                  err.code === 22);
+              return {
+                ok: false,
+                isQuota: Boolean(isQuota),
+                message: isQuota
+                  ? "ブラウザの保存容量（localStorage）の上限に達しました。写真のサイズを小さくするか、JSON保存でバックアップを取得してください。"
+                  : "ブラウザへの保存に失敗しました: " + (err && err.message ? err.message : String(err))
+              };
+            }
+          }
+
+          return {
+            getState: () => state,
+            persist: persist,
+            sha256: sha256,
+            DEFAULT_PW_HASH: DEFAULT_PW_HASH,
+            createInitialSelfDataset: createInitialSelfDataset,
+            createSampleDataset: createSampleDataset,
+            normalizePerson: normalizePerson,
+            normalizeRelation: normalizeRelation
+          };
+        }
+
+        return {
+          createStore: createStore,
+          sha256: sha256,
+          createInitialSelfDataset: createInitialSelfDataset,
+          createSampleDataset: createSampleDataset,
+          normalizePerson: normalizePerson,
+          normalizeRelation: normalizeRelation
+        };
+      })();
+
+      // =========================================================================
+      // 2. ドメイン・整合性ロジック層（Domain & Validation）
+      //    重複チェック、親子循環チェック（parent_child + adopt）、
+      //    不自然関係の警告判定、兄弟姉妹導出、JSON読込事前検査を担当する。
+      // =========================================================================
+      const DomainLogic = (function () {
+        const VALID_TYPES = ["parent_child", "adopt", "spouse", "sibling"];
+        const VALID_GENDERS = ["", "男性", "女性", "その他"];
+        const DRAW_PRIORITY = {
+          parent_child: 1,
+          adopt: 2,
+          spouse: 3,
+          sibling: 4
+        };
+        const TYPE_LABELS = {
+          parent_child: "実親子",
+          adopt: "養親子",
+          spouse: "配偶",
+          sibling: "兄弟姉妹"
+        };
+
+        function pairKey(a, b) {
+          return a < b ? a + "::" + b : b + "::" + a;
+        }
+
+        function isParentType(type) {
+          return type === "parent_child" || type === "adopt";
+        }
+
+        function generateId(prefix, existingList) {
+          const used = new Set((existingList || []).map((item) => item.id));
+          let idx = (existingList ? existingList.length : 0) + 1;
+          while (used.has(prefix + String(idx).padStart(2, "0"))) {
+            idx++;
+          }
+          return prefix + String(idx).padStart(2, "0");
+        }
+
+        // parent_child + adopt 統合有向グラフで fromId <- ... <- toId（toId から fromId へ辿れるか）を検査
+        function findCyclePath(relations, newFromId, newToId) {
+          const adj = new Map();
+          for (const r of relations) {
+            if (!isParentType(r.type)) continue;
+            if (!adj.has(r.fromId)) adj.set(r.fromId, []);
+            adj.get(r.fromId).push(r.toId);
+          }
+          if (!adj.has(newFromId)) adj.set(newFromId, []);
+          adj.get(newFromId).push(newToId);
+
+          // newToId から newFromId へ到達できれば循環が発生する
+          const queue = [[newToId]];
+          const visited = new Set([newToId]);
+          while (queue.length > 0) {
+            const path = queue.shift();
+            const current = path[path.length - 1];
+            if (current === newFromId) {
+              return [newFromId].concat(path);
+            }
+            const nexts = adj.get(current) || [];
+            for (const nxt of nexts) {
+              if (!visited.has(nxt)) {
+                visited.add(nxt);
+                queue.push(path.concat([nxt]));
+              }
+            }
+          }
+          return null;
+        }
+
+        // 関係追加時の妥当性・重複・循環・不自然警告の検査
+        function validateRelationAddition(people, relations, candidate) {
+          const pMap = new Map(people.map((p) => [p.id, p]));
+          const fromPerson = pMap.get(candidate.fromId);
+          const toPerson = pMap.get(candidate.toId);
+
+          if (!fromPerson || !toPerson) {
+            return {
+              ok: false,
+              reason: "起点または終点の人物が見つかりません。"
+            };
+          }
+          if (!VALID_TYPES.includes(candidate.type)) {
+            return {
+              ok: false,
+              reason: "関係種別が不正です。"
+            };
+          }
+          if (candidate.fromId === candidate.toId) {
+            return {
+              ok: false,
+              reason: "同一人物同士（自分自身）に関係を登録することはできません。"
+            };
+          }
+
+          // 重複チェック
+          for (const r of relations) {
+            if (r.type !== candidate.type) continue;
+            if (isParentType(candidate.type)) {
+              if (r.fromId === candidate.fromId && r.toId === candidate.toId) {
+                return {
+                  ok: false,
+                  reason: `${fromPerson.name} → ${toPerson.name} の「${TYPE_LABELS[candidate.type]}」関係はすでに登録されています（重複登録不可）。`
+                };
+              }
+            } else {
+              // spouse / sibling は逆向きも同値として扱う
+              const samePair =
+                (r.fromId === candidate.fromId && r.toId === candidate.toId) ||
+                (r.fromId === candidate.toId && r.toId === candidate.fromId);
+              if (samePair) {
+                return {
+                  ok: false,
+                  reason: `${fromPerson.name} と ${toPerson.name} の「${TYPE_LABELS[candidate.type]}」関係はすでに登録されています（逆向き重複も含め登録不可）。`
+                };
+              }
+            }
+          }
+
+          // 循環チェック（parent_child + adopt 統合グラフ）
+          if (isParentType(candidate.type)) {
+            const cyclePath = findCyclePath(relations, candidate.fromId, candidate.toId);
+            if (cyclePath) {
+              const names = cyclePath.map((id) => (pMap.get(id) ? pMap.get(id).name : id));
+              return {
+                ok: false,
+                reason: `実親子・養親子をあわせた親子関係に循環（ループ）が発生するため登録できません。経路: ${names.join(" → ")}`
+              };
+            }
+          }
+
+          // 不自然な複数関係（同一ペア上の別種関係・親子逆向き等）の警告判定
+          const warnings = [];
+          const existingSamePair = relations.filter(
+            (r) =>
+              (r.fromId === candidate.fromId && r.toId === candidate.toId) ||
+              (r.fromId === candidate.toId && r.toId === candidate.fromId)
+          );
+
+          if (existingSamePair.length > 0) {
+            const existingLabels = existingSamePair.map((r) => TYPE_LABELS[r.type] || r.type);
+            warnings.push(
+              `${fromPerson.name} と ${toPerson.name} の間には、すでに別の関係（${existingLabels.join("・")}）が登録されています。不自然な組み合わせでないか確認してください（このまま登録しても既存データは消えず、描画は優先順位「実親子 ＞ 養親子 ＞ 配偶 ＞ 兄弟」で1本のみ表示されます）。`
+            );
+          }
+
+          // 共通の親が既に存在する場合に直接 sibling を登録しようとしたときの補足通知
+          if (candidate.type === "sibling") {
+            const parentsA = new Set(
+              relations.filter((r) => isParentType(r.type) && r.toId === candidate.fromId).map((r) => r.fromId)
+            );
+            const common = relations.some(
+              (r) => isParentType(r.type) && r.toId === candidate.toId && parentsA.has(r.fromId)
+            );
+            if (common) {
+              warnings.push(
+                `${fromPerson.name} と ${toPerson.name} には共通の親が登録されているため、表示上はすでに兄弟姉妹として自動導出されます。補助登録として追加しても線は1本のみ描画されます。`
+              );
+            }
+          }
+
+          return {
+            ok: true,
+            warnings: warnings
+          };
+        }
+
+        // 共通の親（実親・養親）から兄弟姉妹ペア（正規化キー -> ペア情報）を導出
+        function deriveSiblingPairsFromParents(relations) {
+          const parentToChildren = new Map();
+          for (const r of relations) {
+            if (!isParentType(r.type)) continue;
+            if (!parentToChildren.has(r.fromId)) {
+              parentToChildren.set(r.fromId, new Set());
+            }
+            parentToChildren.get(r.fromId).add(r.toId);
+          }
+
+          const derivedMap = new Map();
+          for (const [parentId, childrenSet] of parentToChildren.entries()) {
+            const children = Array.from(childrenSet);
+            for (let i = 0; i < children.length; i++) {
+              for (let j = i + 1; j < children.length; j++) {
+                const a = children[i];
+                const b = children[j];
+                const key = pairKey(a, b);
+                if (!derivedMap.has(key)) {
+                  derivedMap.set(key, {
+                    a: a < b ? a : b,
+                    b: a < b ? b : a,
+                    parentIds: [parentId]
+                  });
+                } else {
+                  derivedMap.get(key).parentIds.push(parentId);
+                }
+              }
+            }
+          }
+          return derivedMap;
+        }
+
+        // JSON読込時の非破壊事前検査（エラー配列と修正ポイントを返す）
+        function validateImportedJson(rawText) {
+          const errors = [];
+          let parsed;
+          try {
+            parsed = JSON.parse(rawText);
+          } catch (e) {
+            errors.push({
+              target: "JSON構文",
+              message: "JSON形式の解析に失敗しました: " + (e && e.message ? e.message : String(e)),
+              fix: "カンマ抜け、余分な末尾カンマ、ダブルクォーテーションの閉じ忘れなどJSON構文を修正してください。"
+            });
+            return { ok: false, errors: errors, data: null };
+          }
+
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            errors.push({
+              target: "ルート構造",
+              message: "JSONのルートはオブジェクト（{ ... }）である必要があります。",
+              fix: '{ "people": [...], "relations": [...] } 形式のオブジェクトに修正してください。'
+            });
+            return { ok: false, errors: errors, data: null };
+          }
+
+          if (!Array.isArray(parsed.people)) {
+            errors.push({
+              target: "people",
+              message: "people プロパティが配列ではありません。",
+              fix: '"people": [ ... ] の形式で人物配列を定義してください。'
+            });
+          }
+          if (!Array.isArray(parsed.relations)) {
+            errors.push({
+              target: "relations",
+              message: "relations プロパティが配列ではありません。",
+              fix: '"relations": [ ... ] の形式で関係配列を定義してください。'
+            });
+          }
+
+          if (!Array.isArray(parsed.people) || !Array.isArray(parsed.relations)) {
+            return { ok: false, errors: errors, data: null };
+          }
+
+          // 1. 人物検査（形式・必須フィールド・ID重複）
+          const personIndexById = new Map();
+          const validPersonIds = new Set();
+
+          parsed.people.forEach((p, idx) => {
+            if (!p || typeof p !== "object" || Array.isArray(p)) {
+              errors.push({
+                target: `people[${idx}]`,
+                message: `people[${idx}] がオブジェクトではありません。`,
+                fix: `people[${idx}] を { "id": "...", "name": "..." } 形式の人物オブジェクトに修正してください。`
+              });
+              return;
+            }
+            if (typeof p.id !== "string" || p.id.trim() === "") {
+              errors.push({
+                target: `people[${idx}]`,
+                message: `people[${idx}] の id が未設定または空文字列です。`,
+                fix: `people[${idx}].id に他と重複しない文字列ID（例: "p01"）を設定してください。`
+              });
+            } else {
+              if (personIndexById.has(p.id)) {
+                errors.push({
+                  target: `people[${idx}] (id: "${p.id}")`,
+                  message: `人物ID "${p.id}" が people[${personIndexById.get(p.id)}] と重複しています。`,
+                  fix: `people[${idx}].id を一意のIDへ変更し、参照側の relations の fromId / toId も合わせて更新してください。`
+                });
+              } else {
+                personIndexById.set(p.id, idx);
+                validPersonIds.add(p.id);
+              }
+            }
+
+            if (typeof p.name !== "string" || p.name.trim() === "") {
+              errors.push({
+                target: `people[${idx}] (id: "${p.id || "?"}")`,
+                message: `人物の名前（name）が空または文字列ではありません。`,
+                fix: `people[${idx}].name に表示用の名前を設定してください。`
+              });
+            }
+
+            if (p.gender !== undefined && !VALID_GENDERS.includes(p.gender)) {
+              errors.push({
+                target: `people[${idx}] (id: "${p.id || "?"}")`,
+                message: `gender の値 "${p.gender}" が仕様外です。`,
+                fix: 'gender は "", "男性", "女性", "その他" のいずれかに修正してください。'
+              });
+            }
+          });
+
+          // 2. 関係検査（形式・ID重複・参照切れ・自己参照・関係重複・親子循環）
+          const relIndexById = new Map();
+          const seenRelKeys = new Map();
+          const parentEdges = [];
+
+          parsed.relations.forEach((r, idx) => {
+            if (!r || typeof r !== "object" || Array.isArray(r)) {
+              errors.push({
+                target: `relations[${idx}]`,
+                message: `relations[${idx}] がオブジェクトではありません。`,
+                fix: `relations[${idx}] を { "id": "...", "type": "...", "fromId": "...", "toId": "..." } 形式に修正してください。`
+              });
+              return;
+            }
+
+            const relLabel = `relations[${idx}] (id: "${r.id || "?"}")`;
+
+            if (typeof r.id !== "string" || r.id.trim() === "") {
+              errors.push({
+                target: `relations[${idx}]`,
+                message: `relations[${idx}] の id が未設定または空文字列です。`,
+                fix: `relations[${idx}].id に一意の文字列ID（例: "r01"）を設定してください。`
+              });
+            } else if (relIndexById.has(r.id)) {
+              errors.push({
+                target: relLabel,
+                message: `関係ID "${r.id}" が relations[${relIndexById.get(r.id)}] と重複しています。`,
+                fix: `relations[${idx}].id を他の関係と重複しないIDに変更してください。`
+              });
+            } else {
+              relIndexById.set(r.id, idx);
+            }
+
+            if (!VALID_TYPES.includes(r.type)) {
+              errors.push({
+                target: relLabel,
+                message: `関係種別 type "${r.type}" が不正です。`,
+                fix: 'type は "parent_child", "adopt", "spouse", "sibling" のいずれかを指定してください。'
+              });
+            }
+
+            const hasValidFrom = typeof r.fromId === "string" && validPersonIds.has(r.fromId);
+            const hasValidTo = typeof r.toId === "string" && validPersonIds.has(r.toId);
+
+            if (typeof r.fromId !== "string" || r.fromId.trim() === "") {
+              errors.push({
+                target: relLabel,
+                message: `fromId が未設定または空です。`,
+                fix: `relations[${idx}].fromId に存在する人物IDを設定してください。`
+              });
+            } else if (!validPersonIds.has(r.fromId)) {
+              errors.push({
+                target: relLabel,
+                message: `fromId "${r.fromId}" が people 配列内に存在しません（参照切れ）。`,
+                fix: `relations[${idx}].fromId を存在する人物IDに修正するか、ID "${r.fromId}" の人物を people に追加してください。`
+              });
+            }
+
+            if (typeof r.toId !== "string" || r.toId.trim() === "") {
+              errors.push({
+                target: relLabel,
+                message: `toId が未設定または空です。`,
+                fix: `relations[${idx}].toId に存在する人物IDを設定してください。`
+              });
+            } else if (!validPersonIds.has(r.toId)) {
+              errors.push({
+                target: relLabel,
+                message: `toId "${r.toId}" が people 配列内に存在しません（参照切れ）。`,
+                fix: `relations[${idx}].toId を存在する人物IDに修正するか、ID "${r.toId}" の人物を people に追加してください。`
+              });
+            }
+
+            if (hasValidFrom && hasValidTo && r.fromId === r.toId) {
+              errors.push({
+                target: relLabel,
+                message: `fromId と toId が同じ人物 "${r.fromId}" を指しています（自己参照）。`,
+                fix: `relations[${idx}] を削除するか、異なる人物同士を結ぶように修正してください。`
+              });
+            }
+
+            if (VALID_TYPES.includes(r.type) && hasValidFrom && hasValidTo && r.fromId !== r.toId) {
+              const dupKey = isParentType(r.type)
+                ? `${r.type}|${r.fromId}->${r.toId}`
+                : `${r.type}|${pairKey(r.fromId, r.toId)}`;
+              if (seenRelKeys.has(dupKey)) {
+                errors.push({
+                  target: relLabel,
+                  message: `relations[${seenRelKeys.get(dupKey)}] と同じペア・同種別の関係（${TYPE_LABELS[r.type]}）が重複しています。`,
+                  fix: `重複している relations[${idx}] を削除してください。`
+                });
+              } else {
+                seenRelKeys.set(dupKey, idx);
+                if (isParentType(r.type)) {
+                  parentEdges.push({ idx: idx, id: r.id, type: r.type, fromId: r.fromId, toId: r.toId });
+                }
+              }
+            }
+          });
+
+          // 3. parent_child + adopt 統合親子グラフでの循環検査
+          const adj = new Map();
+          for (const edge of parentEdges) {
+            if (!adj.has(edge.fromId)) adj.set(edge.fromId, []);
+            adj.get(edge.fromId).push(edge.toId);
+          }
+          const color = new Map(); // 0:未, 1:訪問中, 2:完了
+          const stack = [];
+          const reportedCycleKeys = new Set();
+
+          function dfsCycle(u) {
+            color.set(u, 1);
+            stack.push(u);
+            for (const v of adj.get(u) || []) {
+              const c = color.get(v) || 0;
+              if (c === 1) {
+                const startIdx = stack.indexOf(v);
+                const cycle = stack.slice(startIdx).concat([v]);
+                const key = cycle.slice(0, -1).slice().sort().join(",");
+                if (!reportedCycleKeys.has(key)) {
+                  reportedCycleKeys.add(key);
+                  errors.push({
+                    target: "親子関係グラフ循環",
+                    message: `実親子・養親子をあわせた親子関係にループが検出されました: ${cycle.join(" → ")}`,
+                    fix: `ループを構成している relations 内の parent_child / adopt のいずれかの向き・定義を見直してください。`
+                  });
+                }
+              } else if (c === 0) {
+                dfsCycle(v);
+              }
+            }
+            stack.pop();
+            color.set(u, 2);
+          }
+
+          for (const pid of validPersonIds) {
+            if ((color.get(pid) || 0) === 0) {
+              dfsCycle(pid);
+            }
+          }
+
+          if (parsed.topId !== undefined && parsed.topId !== "" && !validPersonIds.has(parsed.topId)) {
+            errors.push({
+              target: `topId ("${parsed.topId}")`,
+              message: `topId "${parsed.topId}" が people 配列内に存在しません。`,
+              fix: `topId を存在する人物IDに修正するか、空にしてください。`
+            });
+          }
+
+          if (errors.length > 0) {
+            return { ok: false, errors: errors, data: null };
+          }
+
+          return {
+            ok: true,
+            errors: [],
+            data: {
+              topId: parsed.topId || (parsed.people[0] ? parsed.people[0].id : ""),
+              viewMode: parsed.viewMode || "all",
+              people: parsed.people.map(StateStore.normalizePerson),
+              relations: parsed.relations.map(StateStore.normalizeRelation)
+            }
+          };
+        }
+
+        return {
+          VALID_TYPES: VALID_TYPES,
+          VALID_GENDERS: VALID_GENDERS,
+          DRAW_PRIORITY: DRAW_PRIORITY,
+          TYPE_LABELS: TYPE_LABELS,
+          pairKey: pairKey,
+          isParentType: isParentType,
+          generateId: generateId,
+          validateRelationAddition: validateRelationAddition,
+          deriveSiblingPairsFromParents: deriveSiblingPairsFromParents,
+          validateImportedJson: validateImportedJson
+        };
+      })();
+
+      // =========================================================================
+      // 3. ツリー整形・レイアウト計算層（Layout & Tree Shaping）
+      //    表示モード（全体ツリー／フォーカス／上へさかのぼる）に応じた
+      //    対象人物抽出・世代階層算出・重なり回避座標計算を担当する。
+      // =========================================================================
+      const TreeLayout = (function () {
+        const CARD_W = 164;
+        const CARD_H = 102;
+        const GAP_X = 44;
+        const SPOUSE_GAP_X = 28;
+        const ROW_GAP_Y = 76;
+        const PADDING_X = 70;
+        const PADDING_Y = 64;
+
+        function computeVisibleIds(people, relations, topId, viewMode) {
+          const allIds = new Set(people.map((p) => p.id));
+          if (!topId || !allIds.has(topId)) {
+            return allIds;
+          }
+          if (viewMode === "all") {
+            return allIds;
+          }
+
+          const derivedSiblings = DomainLogic.deriveSiblingPairsFromParents(relations);
+
+          if (viewMode === "ancestors") {
+            // 基準人物から親方向（parent_child + adopt）をすべて上へさかのぼる
+            const visible = new Set([topId]);
+            const queue = [topId];
+            while (queue.length > 0) {
+              const cur = queue.shift();
+              for (const r of relations) {
+                if (DomainLogic.isParentType(r.type) && r.toId === cur && !visible.has(r.fromId)) {
+                  visible.add(r.fromId);
+                  queue.push(r.fromId);
+                }
+              }
+            }
+            return visible;
+          }
+
+          // viewMode === "focus": 基準人物を中心に親・子・配偶・兄弟姉妹（導出＋直接）を表示
+          const visible = new Set([topId]);
+          for (const r of relations) {
+            if (r.fromId === topId) visible.add(r.toId);
+            if (r.toId === topId) visible.add(r.fromId);
+          }
+          for (const sib of derivedSiblings.values()) {
+            if (sib.a === topId) visible.add(sib.b);
+            if (sib.b === topId) visible.add(sib.a);
+          }
+          return visible;
+        }
+
+        function computeGenerations(visiblePeople, relations, topId) {
+          const visibleIds = new Set(visiblePeople.map((p) => p.id));
+          const derivedSiblings = DomainLogic.deriveSiblingPairsFromParents(relations);
+
+          // 親子（+1 / -1）と同世代（0）の無向制約グラフで連結成分ごとに世代を計算
+          const adj = new Map();
+          for (const p of visiblePeople) adj.set(p.id, []);
+
+          for (const r of relations) {
+            if (!visibleIds.has(r.fromId) || !visibleIds.has(r.toId)) continue;
+            if (DomainLogic.isParentType(r.type)) {
+              adj.get(r.fromId).push({ to: r.toId, delta: 1, priority: 2 });
+              adj.get(r.toId).push({ to: r.fromId, delta: -1, priority: 2 });
+            } else {
+              adj.get(r.fromId).push({ to: r.toId, delta: 0, priority: 1 });
+              adj.get(r.toId).push({ to: r.fromId, delta: 0, priority: 1 });
+            }
+          }
+          for (const sib of derivedSiblings.values()) {
+            if (!visibleIds.has(sib.a) || !visibleIds.has(sib.b)) continue;
+            adj.get(sib.a).push({ to: sib.b, delta: 0, priority: 1 });
+            adj.get(sib.b).push({ to: sib.a, delta: 0, priority: 1 });
+          }
+
+          const gen = new Map();
+          const roots = [];
+          if (topId && visibleIds.has(topId)) roots.push(topId);
+          for (const p of visiblePeople) {
+            if (p.id !== topId) roots.push(p.id);
+          }
+
+          // BFSで初期世代を割り当て（親子エッジを優先するためソート）
+          for (const startId of roots) {
+            if (gen.has(startId)) continue;
+            gen.set(startId, 0);
+            const queue = [startId];
+            while (queue.length > 0) {
+              const u = queue.shift();
+              const edges = (adj.get(u) || []).slice().sort((a, b) => b.priority - a.priority);
+              for (const e of edges) {
+                if (!gen.has(e.to)) {
+                  gen.set(e.to, gen.get(u) + e.delta);
+                  queue.push(e.to);
+                }
+              }
+            }
+          }
+
+          // 親子エッジは必ず parent.gen < child.gen を満たすよう反復緩和
+          const parentEdges = relations.filter(
+            (r) => DomainLogic.isParentType(r.type) && visibleIds.has(r.fromId) && visibleIds.has(r.toId)
+          );
+          for (let iter = 0; iter < visiblePeople.length + 2; iter++) {
+            let changed = false;
+            for (const e of parentEdges) {
+              const gp = gen.get(e.fromId);
+              const gc = gen.get(e.toId);
+              if (gc <= gp) {
+                gen.set(e.toId, gp + 1);
+                changed = true;
+              }
+            }
+            if (!changed) break;
+          }
+
+          // 基準人物 topId が世代 0 になるように正規化
+          const offset = topId && gen.has(topId) ? gen.get(topId) : 0;
+          if (offset !== 0) {
+            for (const [id, g] of gen.entries()) {
+              gen.set(id, g - offset);
+            }
+          }
+          return gen;
+        }
+
+        function computeLayout(people, relations, topId, viewMode) {
+          const visibleIds = computeVisibleIds(people, relations, topId, viewMode);
+          const visiblePeople = people.filter((p) => visibleIds.has(p.id));
+          const genMap = computeGenerations(visiblePeople, relations, topId);
+
+          // 世代バケットを作成
+          const bands = new Map();
+          for (const p of visiblePeople) {
+            const g = genMap.get(p.id) || 0;
+            if (!bands.has(g)) bands.set(g, []);
+            bands.get(g).push(p);
+          }
+
+          const sortedGens = Array.from(bands.keys()).sort((a, b) => a - b);
+
+          // 配偶者マップ・親マップ・子マップを作成して並び順を整える
+          const spouseMap = new Map();
+          const parentsOf = new Map();
+          const childrenOf = new Map();
+          for (const p of visiblePeople) {
+            spouseMap.set(p.id, []);
+            parentsOf.set(p.id, []);
+            childrenOf.set(p.id, []);
+          }
+          for (const r of relations) {
+            if (!visibleIds.has(r.fromId) || !visibleIds.has(r.toId)) continue;
+            if (r.type === "spouse") {
+              spouseMap.get(r.fromId).push(r.toId);
+              spouseMap.get(r.toId).push(r.fromId);
+            } else if (DomainLogic.isParentType(r.type)) {
+              parentsOf.get(r.toId).push(r.fromId);
+              childrenOf.get(r.fromId).push(r.toId);
+            }
+          }
+
+          const initialIndex = new Map(visiblePeople.map((p, i) => [p.id, i]));
+          const positions = new Map();
+          const minGen = sortedGens.length > 0 ? sortedGens[0] : 0;
+
+          // 上から順にバンドごとに仮座標を算出し、配偶者を隣り合わせにする
+          for (const g of sortedGens) {
+            const row = bands.get(g);
+            // 親の平均X（または初期順序）でソート
+            row.sort((a, b) => {
+              const pa = parentsOf.get(a.id).filter((pid) => positions.has(pid));
+              const pb = parentsOf.get(b.id).filter((pid) => positions.has(pid));
+              const avgA = pa.length > 0 ? pa.reduce((s, pid) => s + positions.get(pid).cx, 0) / pa.length : null;
+              const avgB = pb.length > 0 ? pb.reduce((s, pid) => s + positions.get(pid).cx, 0) / pb.length : null;
+              if (avgA !== null && avgB !== null && Math.abs(avgA - avgB) > 1) return avgA - avgB;
+              if (avgA !== null && avgB === null) return -1;
+              if (avgA === null && avgB !== null) return 1;
+              return initialIndex.get(a.id) - initialIndex.get(b.id);
+            });
+
+            // 配偶者同士が同じ世代にいる場合は隣接クラスタ化
+            const ordered = [];
+            const used = new Set();
+            for (const person of row) {
+              if (used.has(person.id)) continue;
+              ordered.push(person);
+              used.add(person.id);
+              for (const spId of spouseMap.get(person.id)) {
+                const sp = row.find((item) => item.id === spId && !used.has(item.id));
+                if (sp) {
+                  ordered.push(sp);
+                  used.add(sp.id);
+                }
+              }
+            }
+
+            // バンド内のX座標を割り当て（親重心に寄せつつ重なり防止）
+            const y = PADDING_Y + (g - minGen) * (CARD_H + ROW_GAP_Y);
+            let cursorX = PADDING_X;
+            ordered.forEach((person, idx) => {
+              const prev = idx > 0 ? ordered[idx - 1] : null;
+              const isPrevSpouse = prev && spouseMap.get(person.id).includes(prev.id);
+              const gap = idx === 0 ? 0 : isPrevSpouse ? SPOUSE_GAP_X : GAP_X;
+              let x = idx === 0 ? PADDING_X : cursorX + gap;
+
+              // 親の重心に少し引き寄せる（前のカードに重ならない範囲で）
+              const pList = parentsOf.get(person.id).filter((pid) => positions.has(pid));
+              if (pList.length > 0 && idx > 0) {
+                const desiredCx = pList.reduce((s, pid) => s + positions.get(pid).cx, 0) / pList.length;
+                const desiredX = desiredCx - CARD_W / 2;
+                if (desiredX > x) x = desiredX;
+              }
+
+              positions.set(person.id, {
+                id: person.id,
+                x: x,
+                y: y,
+                w: CARD_W,
+                h: CARD_H,
+                cx: x + CARD_W / 2,
+                cy: y + CARD_H / 2,
+                gen: g
+              });
+              cursorX = x + CARD_W;
+            });
+          }
+
+          // 下から上へ親の位置を子の重心に微調整（右隣と重ならないよう各行の右から左または左から右へ制約維持）
+          for (let i = sortedGens.length - 2; i >= 0; i--) {
+            const g = sortedGens[i];
+            const row = bands.get(g).slice().sort((a, b) => positions.get(a.id).x - positions.get(b.id).x);
+            for (let idx = 0; idx < row.length; idx++) {
+              const person = row[idx];
+              const kids = childrenOf.get(person.id).filter((cid) => positions.has(cid));
+              if (kids.length === 0) continue;
+              const targetCx = kids.reduce((s, cid) => s + positions.get(cid).cx, 0) / kids.length;
+              const pos = positions.get(person.id);
+              let nextX = targetCx - CARD_W / 2;
+
+              if (idx > 0) {
+                const prevPos = positions.get(row[idx - 1].id);
+                const minAllowed = prevPos.x + CARD_W + (spouseMap.get(person.id).includes(row[idx - 1].id) ? SPOUSE_GAP_X : GAP_X);
+                if (nextX < minAllowed) nextX = minAllowed;
+              }
+              if (idx < row.length - 1) {
+                const nxtPos = positions.get(row[idx + 1].id);
+                const maxAllowed = nxtPos.x - CARD_W - (spouseMap.get(person.id).includes(row[idx + 1].id) ? SPOUSE_GAP_X : GAP_X);
+                if (nextX > maxAllowed) nextX = maxAllowed;
+              }
+              if (nextX >= PADDING_X) {
+                pos.x = nextX;
+                pos.cx = nextX + CARD_W / 2;
+              }
+            }
+          }
+
+          // 全体の最小XをPADDING_Xに揃えて、各行中央寄せではなく綺麗に正規化
+          let minX = Infinity;
+          let maxX = 0;
+          let maxY = 0;
+          for (const pos of positions.values()) {
+            if (pos.x < minX) minX = pos.x;
+          }
+          const shiftX = Number.isFinite(minX) && minX < PADDING_X ? PADDING_X - minX : 0;
+          for (const pos of positions.values()) {
+            pos.x += shiftX;
+            pos.cx = pos.x + CARD_W / 2;
+            if (pos.x + CARD_W > maxX) maxX = pos.x + CARD_W;
+            if (pos.y + CARD_H > maxY) maxY = pos.y + CARD_H;
+          }
+
+          return {
+            visiblePeople: visiblePeople,
+            visibleIds: visibleIds,
+            positions: positions,
+            width: Math.max(840, maxX + PADDING_X),
+            height: Math.max(540, maxY + PADDING_Y + 40)
+          };
+        }
+
+        return {
+          CARD_W: CARD_W,
+          CARD_H: CARD_H,
+          computeVisibleIds: computeVisibleIds,
+          computeGenerations: computeGenerations,
+          computeLayout: computeLayout
+        };
+      })();
+
+      // =========================================================================
+      // 4. SVG線描画計算層（ER Connector & SVG Renderer）
+      //    同じ2人間の重複線を完全に排除し、優先順位
+      //    （parent_child > adopt > spouse > sibling）で1本の線種のみを描画する。
+      // =========================================================================
+      const SvgRenderer = (function () {
+        // 表示対象内の2人間における描画エッジを1本に集約する
+        function buildUniqueConnectors(visibleIds, relations) {
+          const pairCandidates = new Map();
+
+          function registerCandidate(a, b, type, directedFrom, directedTo, source) {
+            if (!visibleIds.has(a) || !visibleIds.has(b) || a === b) return;
+            const key = DomainLogic.pairKey(a, b);
+            if (!pairCandidates.has(key)) pairCandidates.set(key, []);
+            pairCandidates.get(key).push({
+              type: type,
+              priority: DomainLogic.DRAW_PRIORITY[type] || 99,
+              fromId: directedFrom,
+              toId: directedTo,
+              source: source
+            });
+          }
+
+          for (const r of relations) {
+            registerCandidate(r.fromId, r.toId, r.type, r.fromId, r.toId, "direct");
+          }
+
+          // 共通の親（実親・養親）から兄弟姉妹ペアを導出（元データ全体で導出し、表示対象に両端があれば候補化）
+          const derivedSiblings = DomainLogic.deriveSiblingPairsFromParents(relations);
+          for (const sib of derivedSiblings.values()) {
+            registerCandidate(sib.a, sib.b, "sibling", sib.a, sib.b, "derived");
+          }
+
+          const connectors = [];
+          for (const [key, list] of pairCandidates.entries()) {
+            list.sort((x, y) => x.priority - y.priority);
+            const winner = list[0];
+            connectors.push({
+              pairKey: key,
+              type: winner.type,
+              fromId: winner.fromId,
+              toId: winner.toId,
+              source: winner.source,
+              hadOverlap: list.some((item) => item.type !== winner.type)
+            });
+          }
+          return connectors;
+        }
+
+        function createSvgEl(tag, attrs) {
+          const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+          for (const [k, v] of Object.entries(attrs)) {
+            el.setAttribute(k, String(v));
+          }
+          return el;
+        }
+
+        function render(svgEl, layout, relations) {
+          svgEl.innerHTML = "";
+          svgEl.setAttribute("width", layout.width);
+          svgEl.setAttribute("height", layout.height);
+
+          const connectors = buildUniqueConnectors(layout.visibleIds, relations);
+          const posMap = layout.positions;
+
+          // 兄弟点線のレール重なりを軽減するためのオフセット管理
+          let siblingTrackIdx = 0;
+
+          for (const conn of connectors) {
+            const p1 = posMap.get(conn.fromId);
+            const p2 = posMap.get(conn.toId);
+            if (!p1 || !p2) continue;
+
+            if (conn.type === "parent_child" || conn.type === "adopt") {
+              // 親の下中央 -> 子の頂点中央の直交ライン
+              const startX = p1.cx;
+              const startY = p1.y + p1.h;
+              const endX = p2.cx;
+              const endY = p2.y;
+              const midY = startY + Math.max(20, (endY - startY) * 0.5);
+              const d = `M ${startX} ${startY} L ${startX} ${midY} L ${endX} ${midY} L ${endX} ${endY}`;
+
+              const isAdopt = conn.type === "adopt";
+              const path = createSvgEl("path", {
+                d: d,
+                fill: "none",
+                stroke: isAdopt ? "#2f6f5e" : "#2b4c6f",
+                "stroke-width": 2.3,
+                "stroke-linejoin": "round",
+                ...(isAdopt ? { "stroke-dasharray": "8 5" } : {})
+              });
+              svgEl.appendChild(path);
+
+              // 子側の上端に小さな接続ドット
+              svgEl.appendChild(
+                createSvgEl("circle", {
+                  cx: endX,
+                  cy: endY,
+                  r: 3,
+                  fill: isAdopt ? "#2f6f5e" : "#2b4c6f"
+                })
+              );
+            } else if (conn.type === "spouse") {
+              // 配偶：同世代の隣り合うカードは直線破線、離れている場合は少し下を通る破線
+              const left = p1.x <= p2.x ? p1 : p2;
+              const right = p1.x <= p2.x ? p2 : p1;
+              const sameRow = Math.abs(left.y - right.y) < 10;
+              const directAdjacent = sameRow && right.x - (left.x + left.w) <= 72;
+
+              let d;
+              if (directAdjacent) {
+                const y = left.cy;
+                d = `M ${left.x + left.w} ${y} L ${right.x} ${y}`;
+              } else {
+                const laneY = Math.max(left.y + left.h, right.y + right.h) + 14;
+                d = `M ${left.cx} ${left.y + left.h} L ${left.cx} ${laneY} L ${right.cx} ${laneY} L ${right.cx} ${right.y + right.h}`;
+              }
+
+              svgEl.appendChild(
+                createSvgEl("path", {
+                  d: d,
+                  fill: "none",
+                  stroke: "#b8534b",
+                  "stroke-width": 2.3,
+                  "stroke-dasharray": "6 4",
+                  "stroke-linejoin": "round"
+                })
+              );
+            } else if (conn.type === "sibling") {
+              // 兄弟姉妹：カード上端より少し上の水平レール経由の点線
+              const left = p1.x <= p2.x ? p1 : p2;
+              const right = p1.x <= p2.x ? p2 : p1;
+              const railOffset = 14 + (siblingTrackIdx % 4) * 7;
+              siblingTrackIdx++;
+              const railY = Math.min(left.y, right.y) - railOffset;
+              const sx = left.cx - 12;
+              const ex = right.cx + 12;
+              const d = `M ${sx} ${left.y} L ${sx} ${railY} L ${ex} ${railY} L ${ex} ${right.y}`;
+
+              svgEl.appendChild(
+                createSvgEl("path", {
+                  d: d,
+                  fill: "none",
+                  stroke: "#9c7432",
+                  "stroke-width": 2.2,
+                  "stroke-dasharray": "2 5",
+                  "stroke-linecap": "round",
+                  "stroke-linejoin": "round"
+                })
+              );
+            }
+          }
+
+          return connectors;
+        }
+
+        return {
+          buildUniqueConnectors: buildUniqueConnectors,
+          render: render
+        };
+      })();
+
+      // =========================================================================
+      // 5. UI・入出力・ロック制御層（UI, Import/Export & Lock Controller）
+      //    カード表面表示、クリック詳細ドロワー、関係追加UI、閲覧ロック、
+      //    JSON保存/読込、CSV出力、ロック付きHTML書き出しを担当する。
+      // =========================================================================
+      const AppUI = (function () {
+        const store = StateStore.createStore();
+        let zoom = 1;
+        let expandTab = "parent"; // parent | child | spouse | sibling
+
+        const els = {
+          lockBadge: document.getElementById("lock-badge"),
+          defaultPwBanner: document.getElementById("default-pw-banner"),
+          storageWarnBanner: document.getElementById("storage-warn-banner"),
+          storageWarnText: document.getElementById("storage-warn-text"),
+          topSelect: document.getElementById("top-person-select"),
+          canvasArea: document.getElementById("canvas-area"),
+          treeStage: document.getElementById("tree-stage"),
+          treeSvg: document.getElementById("tree-svg"),
+          treeNodes: document.getElementById("tree-nodes"),
+          drawer: document.getElementById("detail-drawer"),
+          drawerTitle: document.getElementById("drawer-title"),
+          drawerBody: document.getElementById("drawer-body"),
+          zoomControls: document.getElementById("zoom-controls"),
+          btnZoomReset: document.getElementById("btn-zoom-reset"),
+          btnAuth: document.getElementById("btn-auth"),
+          btnChangePw: document.getElementById("btn-change-pw"),
+          btnExportJson: document.getElementById("btn-export-json"),
+          btnImportJson: document.getElementById("btn-import-json"),
+          btnExportCsv: document.getElementById("btn-export-csv"),
+          btnExportHtml: document.getElementById("btn-export-html"),
+          btnLoadSample: document.getElementById("btn-load-sample"),
+          btnResetSelf: document.getElementById("btn-reset-self"),
+          jsonFileInput: document.getElementById("json-file-input"),
+          modalBackdrop: document.getElementById("modal-backdrop"),
+          modalTitle: document.getElementById("modal-title"),
+          modalBody: document.getElementById("modal-body"),
+          modalFooter: document.getElementById("modal-footer"),
+          toastContainer: document.getElementById("toast-container")
+        };
+
+        function escapeHtml(str) {
+          return String(str == null ? "" : str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+
+        function showToast(message, type) {
+          const toast = document.createElement("div");
+          toast.className = "toast " + (type || "");
+          toast.textContent = message;
+          els.toastContainer.appendChild(toast);
+          setTimeout(() => {
+            toast.remove();
+          }, 4200);
+        }
+
+        function persistAndWarn() {
+          const res = store.persist();
+          if (!res.ok) {
+            els.storageWarnText.textContent = "⚠️ " + res.message;
+            els.storageWarnBanner.classList.remove("hidden");
+            showToast(res.message, "error");
+          }
+          return res.ok;
+        }
+
+        function openModal(title, bodyHtml, buttons) {
+          els.modalTitle.textContent = title;
+          els.modalBody.innerHTML = bodyHtml;
+          els.modalFooter.innerHTML = "";
+          for (const btnSpec of buttons) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = btnSpec.label;
+            if (btnSpec.className) btn.className = btnSpec.className;
+            btn.addEventListener("click", () => {
+              if (btnSpec.onClick) {
+                btnSpec.onClick();
+              } else {
+                closeModal();
+              }
+            });
+            els.modalFooter.appendChild(btn);
+          }
+          els.modalBackdrop.classList.remove("hidden");
+        }
+
+        function closeModal() {
+          els.modalBackdrop.classList.add("hidden");
+          els.modalBody.innerHTML = "";
+          els.modalFooter.innerHTML = "";
+        }
+
+        function updateHeaderAndLocks() {
+          const st = store.getState();
+          const locked = st.isLocked;
+
+          els.lockBadge.className = "status-pill " + (locked ? "locked" : "unlocked");
+          els.lockBadge.textContent = locked ? "🔒 閲覧ロック中" : "🔓 管理者モード（編集可）";
+          els.btnAuth.textContent = locked ? "🔓 管理者ログイン" : "🔒 ロックする";
+
+          const adminButtons = [
+            els.btnChangePw,
+            els.btnExportJson,
+            els.btnImportJson,
+            els.btnExportCsv,
+            els.btnExportHtml,
+            els.btnLoadSample,
+            els.btnResetSelf
+          ];
+          adminButtons.forEach((btn) => {
+            btn.disabled = locked;
+            btn.title = locked ? "閲覧ロック中のため操作できません（管理者ログイン後に有効）" : "";
+          });
+
+          if (!locked && st.isDefaultPassword) {
+            els.defaultPwBanner.classList.remove("hidden");
+          } else {
+            els.defaultPwBanner.classList.add("hidden");
+          }
+
+          document.querySelectorAll("[data-mode]").forEach((btn) => {
+            btn.classList.toggle("active", btn.getAttribute("data-mode") === st.viewMode);
+          });
+
+          // 基準人物セレクト更新
+          els.topSelect.innerHTML = "";
+          for (const p of st.people) {
+            const opt = document.createElement("option");
+            opt.value = p.id;
+            opt.textContent = p.role ? `${p.name}（${p.role}）` : p.name;
+            if (p.id === st.topId) opt.selected = true;
+            els.topSelect.appendChild(opt);
+          }
+        }
+
+        function renderTree() {
+          const st = store.getState();
+          const layout = TreeLayout.computeLayout(st.people, st.relations, st.topId, st.viewMode);
+
+          els.treeStage.style.width = layout.width + "px";
+          els.treeStage.style.height = layout.height + "px";
+          els.treeStage.style.transform = `scale(${zoom})`;
+          els.btnZoomReset.textContent = Math.round(zoom * 100) + "%";
+
+          SvgRenderer.render(els.treeSvg, layout, st.relations);
+
+          els.treeNodes.innerHTML = "";
+          for (const person of layout.visiblePeople) {
+            const pos = layout.positions.get(person.id);
+            if (!pos) continue;
+
+            const card = document.createElement("div");
+            card.className = "person-card";
+            if (person.id === st.selectedId && !els.drawer.classList.contains("hidden")) {
+              card.classList.add("is-selected");
+            }
+            if (person.id === st.topId) {
+              card.classList.add("is-top");
+            }
+            card.style.left = pos.x + "px";
+            card.style.top = pos.y + "px";
+
+            const avatar = document.createElement("div");
+            avatar.className = "card-avatar";
+            if (person.photoData) {
+              const img = document.createElement("img");
+              img.src = person.photoData;
+              img.alt = person.name;
+              avatar.appendChild(img);
+            } else {
+              avatar.textContent = (person.name || "?").trim().charAt(0) || "?";
+            }
+
+            const nameEl = document.createElement("div");
+            nameEl.className = "card-name";
+            nameEl.textContent = person.name || "(名前未設定)";
+
+            card.appendChild(avatar);
+            card.appendChild(nameEl);
+
+            if (person.role) {
+              const roleEl = document.createElement("div");
+              roleEl.className = "card-role";
+              roleEl.textContent = person.role;
+              card.appendChild(roleEl);
+            }
+
+            card.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              st.selectedId = person.id;
+              openDrawer(person.id);
+              renderTree();
+            });
+
+            els.treeNodes.appendChild(card);
+          }
+        }
+
+        function openDrawer(personId) {
+          const st = store.getState();
+          st.selectedId = personId;
+          els.drawer.classList.remove("hidden");
+          els.zoomControls.classList.add("drawer-open");
+          renderDrawer();
+        }
+
+        function closeDrawer() {
+          els.drawer.classList.add("hidden");
+          els.zoomControls.classList.remove("drawer-open");
+          renderTree();
+        }
+
+        function renderDrawer() {
+          const st = store.getState();
+          const person = st.people.find((p) => p.id === st.selectedId);
+          if (!person) {
+            closeDrawer();
+            return;
+          }
+
+          els.drawerTitle.textContent = person.name || "人物の詳細";
+          const pMap = new Map(st.people.map((p) => [p.id, p]));
+          const derivedSibs = DomainLogic.deriveSiblingPairsFromParents(st.relations);
+
+          // 関係リストの整理
+          const directRels = st.relations.filter(
+            (r) => r.fromId === person.id || r.toId === person.id
+          );
+          const derivedPartnerIds = [];
+          for (const sib of derivedSibs.values()) {
+            if (sib.a === person.id) derivedPartnerIds.push(sib.b);
+            if (sib.b === person.id) derivedPartnerIds.push(sib.a);
+          }
+
+          let relHtml = "";
+          if (directRels.length === 0 && derivedPartnerIds.length === 0) {
+            relHtml = '<p class="small-hint">登録されている関係はまだありません。</p>';
+          } else {
+            relHtml = '<div class="rel-chip-list">';
+            for (const r of directRels) {
+              const otherId = r.fromId === person.id ? r.toId : r.fromId;
+              const other = pMap.get(otherId);
+              let roleText = DomainLogic.TYPE_LABELS[r.type] || r.type;
+              if (r.type === "parent_child") {
+                roleText = r.fromId === person.id ? "実子" : "実親";
+              } else if (r.type === "adopt") {
+                roleText = r.fromId === person.id ? "養子" : "養親";
+              }
+              relHtml += `
+                <div class="rel-item">
+                  <div class="rel-item-main">
+                    <span class="rel-tag ${escapeHtml(r.type)}">${escapeHtml(roleText)}</span>
+                    <button type="button" class="rel-person-link" data-jump-id="${escapeHtml(otherId)}">
+                      ${escapeHtml(other ? other.name : otherId)}
+                    </button>
+                    ${r.note ? `<span class="small-hint">(${escapeHtml(r.note)})</span>` : ""}
+                  </div>
+                  ${
+                    st.isLocked
+                      ? ""
+                      : `<button type="button" class="danger" data-del-rel="${escapeHtml(r.id)}" style="padding:3px 7px;font-size:11px;">削除</button>`
+                  }
+                </div>
+              `;
+            }
+
+            // 共通の親から自動導出された兄弟姉妹（直接登録がないペアのみ補足表示）
+            for (const sibId of derivedPartnerIds) {
+              const alreadyDirect = directRels.some(
+                (r) =>
+                  r.type === "sibling" &&
+                  ((r.fromId === person.id && r.toId === sibId) || (r.toId === person.id && r.fromId === sibId))
+              );
+              if (alreadyDirect) continue;
+              const sibPerson = pMap.get(sibId);
+              relHtml += `
+                <div class="rel-item">
+                  <div class="rel-item-main">
+                    <span class="rel-tag sibling">兄弟姉妹(導出)</span>
+                    <button type="button" class="rel-person-link" data-jump-id="${escapeHtml(sibId)}">
+                      ${escapeHtml(sibPerson ? sibPerson.name : sibId)}
+                    </button>
+                  </div>
+                  <span class="small-hint">共通の親</span>
+                </div>
+              `;
+            }
+            relHtml += "</div>";
+          }
+
+          const avatarHtml = person.photoData
+            ? `<img src="${escapeHtml(person.photoData)}" alt="${escapeHtml(person.name)}" />`
+            : escapeHtml((person.name || "?").trim().charAt(0) || "?");
+
+          let html = `
+            <div class="drawer-section">
+              <div class="profile-head">
+                <div class="profile-avatar-lg">${avatarHtml}</div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:16px;font-weight:700;">${escapeHtml(person.name)}</div>
+                  <div class="small-hint">${escapeHtml(person.role || "続柄未設定")} / ID: ${escapeHtml(person.id)}</div>
+                  <div style="margin-top:6px;">
+                    <button type="button" id="btn-set-top" ${person.id === st.topId ? "disabled" : ""}>
+                      ⭐ ${person.id === st.topId ? "現在の基準人物" : "この人を基準人物にする"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="meta-grid">
+                <div class="meta-label">性別</div><div class="meta-val">${escapeHtml(person.gender || "—")}</div>
+                <div class="meta-label">生年月日</div><div class="meta-val">${escapeHtml(person.birth || "—")}</div>
+                <div class="meta-label">時代</div><div class="meta-val">${escapeHtml(person.era || "—")}</div>
+                <div class="meta-label">職業</div><div class="meta-val">${escapeHtml(person.job || "—")}</div>
+                <div class="meta-label">個性</div><div class="meta-val">${escapeHtml(person.trait || "—")}</div>
+                <div class="meta-label">写真メモ</div><div class="meta-val">${escapeHtml(person.photoNote || "—")}</div>
+              </div>
+            </div>
+
+            <div class="drawer-section">
+              <h3>つながり・関係</h3>
+              ${relHtml}
+            </div>
+          `;
+
+          if (st.isLocked) {
+            html += `
+              <div class="locked-notice">
+                🔒 現在「閲覧ロック中」のため、プロフィール編集・人物や関係の追加・削除は無効化されています。編集するには上部の「管理者ログイン」から認証してください。
+              </div>
+            `;
+          } else {
+            const otherPeopleOptions = st.people
+              .filter((p) => p.id !== person.id)
+              .map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}（${escapeHtml(p.id)}）</option>`)
+              .join("");
+
+            html += `
+              <div class="drawer-section">
+                <h3>上下左右へ家族を広げる（関係・人物追加）</h3>
+                <div class="expand-tabs">
+                  <button type="button" data-exp="parent" class="${expandTab === "parent" ? "active" : ""}">⬆ 親を追加</button>
+                  <button type="button" data-exp="child" class="${expandTab === "child" ? "active" : ""}">⬇ 子を追加</button>
+                  <button type="button" data-exp="spouse" class="${expandTab === "spouse" ? "active" : ""}">↔ 配偶者</button>
+                  <button type="button" data-exp="sibling" class="${expandTab === "sibling" ? "active" : ""}">↔ 兄弟姉妹</button>
+                </div>
+                <form id="expand-form">
+                  ${
+                    expandTab === "parent" || expandTab === "child"
+                      ? `<div class="form-field">
+                          <label>親子種別</label>
+                          <select id="exp-parent-kind">
+                            <option value="parent_child">実親子（実線）</option>
+                            <option value="adopt">養親子（破線）</option>
+                          </select>
+                        </div>`
+                      : ""
+                  }
+                  <div class="form-field">
+                    <label>登録方法</label>
+                    <select id="exp-target-mode">
+                      <option value="new">新しい人物を作成してつなぐ</option>
+                      ${st.people.length > 1 ? '<option value="existing">すでに登録済みの人物とつなぐ</option>' : ""}
+                    </select>
+                  </div>
+                  <div id="exp-new-fields">
+                    <div class="form-grid">
+                      <div class="form-field">
+                        <label>新しい人物の名前 *</label>
+                        <input type="text" id="exp-new-name" placeholder="例: 紡木 太郎" />
+                      </div>
+                      <div class="form-field">
+                        <label>続柄ラベル</label>
+                        <input type="text" id="exp-new-role" placeholder="例: 父 / 長女 / 配偶者" />
+                      </div>
+                    </div>
+                  </div>
+                  <div id="exp-existing-fields" style="display:none;">
+                    <div class="form-field">
+                      <label>つなぐ相手（登録済み人物）</label>
+                      <select id="exp-existing-id">${otherPeopleOptions}</select>
+                    </div>
+                  </div>
+                  <div class="form-field">
+                    <label>関係メモ（任意）</label>
+                    <input type="text" id="exp-note" placeholder="任意のメモ" />
+                  </div>
+                  <button type="submit" class="primary" style="width:100%;justify-content:center;">＋ 関係を追加する</button>
+                </form>
+              </div>
+
+              <div class="drawer-section">
+                <h3>プロフィールを編集</h3>
+                <form id="edit-person-form">
+                  <div class="form-grid">
+                    <div class="form-field">
+                      <label>名前 *</label>
+                      <input type="text" id="edit-name" value="${escapeHtml(person.name)}" required />
+                    </div>
+                    <div class="form-field">
+                      <label>続柄ラベル</label>
+                      <input type="text" id="edit-role" value="${escapeHtml(person.role)}" />
+                    </div>
+                    <div class="form-field">
+                      <label>性別</label>
+                      <select id="edit-gender">
+                        <option value="" ${person.gender === "" ? "selected" : ""}>未指定</option>
+                        <option value="男性" ${person.gender === "男性" ? "selected" : ""}>男性</option>
+                        <option value="女性" ${person.gender === "女性" ? "selected" : ""}>女性</option>
+                        <option value="その他" ${person.gender === "その他" ? "selected" : ""}>その他</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label>生年月日</label>
+                      <input type="text" id="edit-birth" value="${escapeHtml(person.birth)}" placeholder="例: 1995-06-14" />
+                    </div>
+                    <div class="form-field">
+                      <label>時代</label>
+                      <input type="text" id="edit-era" value="${escapeHtml(person.era)}" placeholder="例: 平成 / 昭和後期" />
+                    </div>
+                    <div class="form-field">
+                      <label>職業</label>
+                      <input type="text" id="edit-job" value="${escapeHtml(person.job)}" />
+                    </div>
+                    <div class="form-field full">
+                      <label>個性・特徴</label>
+                      <textarea id="edit-trait" rows="2">${escapeHtml(person.trait)}</textarea>
+                    </div>
+                    <div class="form-field full">
+                      <label>写真メモ・保管場所</label>
+                      <input type="text" id="edit-photo-note" value="${escapeHtml(person.photoNote)}" />
+                    </div>
+                    <div class="form-field full">
+                      <label>写真画像（自動縮小して保存・localStorage容量に注意）</label>
+                      <div style="display:flex;gap:6px;align-items:center;">
+                        <input type="file" id="edit-photo-file" accept="image/*" style="flex:1;" />
+                        ${person.photoData ? '<button type="button" id="btn-clear-photo" class="danger">画像削除</button>' : ""}
+                      </div>
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:8px;margin-top:8px;">
+                    <button type="submit" class="primary" style="flex:1;justify-content:center;">保存する</button>
+                    <button type="button" id="btn-delete-person" class="danger">人物削除</button>
+                  </div>
+                </form>
+              </div>
+            `;
+          }
+
+          els.drawerBody.innerHTML = html;
+
+          // イベント配線
+          const btnSetTop = document.getElementById("btn-set-top");
+          if (btnSetTop) {
+            btnSetTop.addEventListener("click", () => {
+              st.topId = person.id;
+              persistAndWarn();
+              updateHeaderAndLocks();
+              renderTree();
+              renderDrawer();
+            });
+          }
+
+          els.drawerBody.querySelectorAll("[data-jump-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              openDrawer(btn.getAttribute("data-jump-id"));
+              renderTree();
+            });
+          });
+
+          if (!st.isLocked) {
+            els.drawerBody.querySelectorAll("[data-del-rel]").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const rid = btn.getAttribute("data-del-rel");
+                st.relations = st.relations.filter((r) => r.id !== rid);
+                persistAndWarn();
+                renderTree();
+                renderDrawer();
+                showToast("関係を削除しました。", "success");
+              });
+            });
+
+            els.drawerBody.querySelectorAll("[data-exp]").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                expandTab = btn.getAttribute("data-exp");
+                renderDrawer();
+              });
+            });
+
+            const modeSel = document.getElementById("exp-target-mode");
+            const newFields = document.getElementById("exp-new-fields");
+            const existFields = document.getElementById("exp-existing-fields");
+            if (modeSel) {
+              modeSel.addEventListener("change", () => {
+                const isNew = modeSel.value === "new";
+                newFields.style.display = isNew ? "block" : "none";
+                existFields.style.display = isNew ? "none" : "block";
+              });
+            }
+
+            const expForm = document.getElementById("expand-form");
+            if (expForm) {
+              expForm.addEventListener("submit", (e) => {
+                e.preventDefault();
+                handleExpandSubmit(person);
+              });
+            }
+
+            const editForm = document.getElementById("edit-person-form");
+            if (editForm) {
+              editForm.addEventListener("submit", (e) => {
+                e.preventDefault();
+                person.name = document.getElementById("edit-name").value.trim() || person.name;
+                person.role = document.getElementById("edit-role").value.trim();
+                person.gender = document.getElementById("edit-gender").value;
+                person.birth = document.getElementById("edit-birth").value.trim();
+                person.era = document.getElementById("edit-era").value.trim();
+                person.job = document.getElementById("edit-job").value.trim();
+                person.trait = document.getElementById("edit-trait").value.trim();
+                person.photoNote = document.getElementById("edit-photo-note").value.trim();
+                persistAndWarn();
+                updateHeaderAndLocks();
+                renderTree();
+                renderDrawer();
+                showToast("人物情報を保存しました。", "success");
+              });
+            }
+
+            const photoInput = document.getElementById("edit-photo-file");
+            if (photoInput) {
+              photoInput.addEventListener("change", () => {
+                const file = photoInput.files && photoInput.files[0];
+                if (!file) return;
+                compressImageToBase64(file, 180, 0.78)
+                  .then((dataUrl) => {
+                    person.photoData = dataUrl;
+                    persistAndWarn();
+                    renderTree();
+                    renderDrawer();
+                    showToast("写真を縮小して保存しました。", "success");
+                  })
+                  .catch((err) => {
+                    showToast("画像の読み込みに失敗しました: " + err.message, "error");
+                  });
+              });
+            }
+
+            const btnClearPhoto = document.getElementById("btn-clear-photo");
+            if (btnClearPhoto) {
+              btnClearPhoto.addEventListener("click", () => {
+                person.photoData = "";
+                persistAndWarn();
+                renderTree();
+                renderDrawer();
+                showToast("写真を削除しました。", "success");
+              });
+            }
+
+            const btnDelPerson = document.getElementById("btn-delete-person");
+            if (btnDelPerson) {
+              btnDelPerson.addEventListener("click", () => {
+                if (st.people.length <= 1) {
+                  showToast("最後の1人は削除できません。", "warn");
+                  return;
+                }
+                openModal(
+                  "人物の削除確認",
+                  `<p><strong>${escapeHtml(person.name)}</strong> と、この人物に紐づくすべての関係を削除しますか？</p>`,
+                  [
+                    { label: "キャンセル" },
+                    {
+                      label: "削除する",
+                      className: "danger",
+                      onClick: () => {
+                        st.people = st.people.filter((p) => p.id !== person.id);
+                        st.relations = st.relations.filter(
+                          (r) => r.fromId !== person.id && r.toId !== person.id
+                        );
+                        if (st.topId === person.id) {
+                          st.topId = st.people[0].id;
+                        }
+                        st.selectedId = st.topId;
+                        closeModal();
+                        persistAndWarn();
+                        updateHeaderAndLocks();
+                        renderTree();
+                        openDrawer(st.topId);
+                        showToast("人物を削除しました。", "success");
+                      }
+                    }
+                  ]
+                );
+              });
+            }
+          }
+        }
+
+        function handleExpandSubmit(anchorPerson) {
+          const st = store.getState();
+          const targetMode = document.getElementById("exp-target-mode").value;
+          const note = document.getElementById("exp-note").value.trim();
+
+          let relType = expandTab;
+          if (expandTab === "parent" || expandTab === "child") {
+            relType = document.getElementById("exp-parent-kind").value;
+          }
+
+          let targetPerson = null;
+          let createdNew = false;
+
+          if (targetMode === "new") {
+            const newName = document.getElementById("exp-new-name").value.trim();
+            const newRole = document.getElementById("exp-new-role").value.trim();
+            if (!newName) {
+              showToast("新しい人物の名前を入力してください。", "warn");
+              return;
+            }
+            const newId = DomainLogic.generateId("p", st.people);
+            targetPerson = StateStore.normalizePerson({
+              id: newId,
+              name: newName,
+              role: newRole
+            });
+            createdNew = true;
+          } else {
+            const existingId = document.getElementById("exp-existing-id").value;
+            targetPerson = st.people.find((p) => p.id === existingId);
+            if (!targetPerson) {
+              showToast("相手人物を選択してください。", "warn");
+              return;
+            }
+          }
+
+          const fromId = expandTab === "parent" ? targetPerson.id : anchorPerson.id;
+          const toId = expandTab === "parent" ? anchorPerson.id : targetPerson.id;
+
+          const tempPeople = createdNew ? st.people.concat([targetPerson]) : st.people;
+          const candidateRel = {
+            id: DomainLogic.generateId("r", st.relations),
+            type: relType,
+            fromId: fromId,
+            toId: toId,
+            note: note
+          };
+
+          const check = DomainLogic.validateRelationAddition(tempPeople, st.relations, candidateRel);
+          if (!check.ok) {
+            openModal(
+              "関係を登録できません",
+              `<p style="color:var(--danger);font-weight:700;">${escapeHtml(check.reason)}</p>`,
+              [{ label: "閉じる", className: "primary" }]
+            );
+            return;
+          }
+
+          const commitAddition = () => {
+            if (createdNew) {
+              st.people.push(targetPerson);
+            }
+            st.relations.push(candidateRel);
+            persistAndWarn();
+            updateHeaderAndLocks();
+            renderTree();
+            renderDrawer();
+            showToast(`${targetPerson.name} との関係を追加しました。`, "success");
+          };
+
+          if (check.warnings && check.warnings.length > 0) {
+            openModal(
+              "複数関係・重複に関する警告",
+              `<p>以下の注意点があります。内容を確認したうえで追加しますか？</p>
+               <ul class="error-list">
+                 ${check.warnings
+                   .map((w) => `<li class="error-item" style="background:var(--warn-bg);border-color:var(--warn-border);">${escapeHtml(w)}</li>`)
+                   .join("")}
+               </ul>`,
+              [
+                { label: "中止する" },
+                {
+                  label: "警告を確認して追加する",
+                  className: "primary",
+                  onClick: () => {
+                    closeModal();
+                    commitAddition();
+                  }
+                }
+              ]
+            );
+          } else {
+            commitAddition();
+          }
+        }
+
+        function compressImageToBase64(file, maxSize, quality) {
+          return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error("ファイル読込エラー"));
+            reader.onload = () => {
+              const img = new Image();
+              img.onerror = () => reject(new Error("画像デコードエラー"));
+              img.onload = () => {
+                const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+                const w = Math.max(1, Math.round(img.width * scale));
+                const h = Math.max(1, Math.round(img.height * scale));
+                const canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL("image/jpeg", quality));
+              };
+              img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+          });
+        }
+
+        function openLoginModal() {
+          const st = store.getState();
+          if (!st.isLocked) {
+            st.isLocked = true;
+            updateHeaderAndLocks();
+            renderDrawer();
+            showToast("閲覧ロックを有効にしました。", "success");
+            return;
+          }
+
+          openModal(
+            "主（管理者）ログイン",
+            `
+              <p>編集・関係追加・削除・書き出しを行うには管理者パスワードを入力してください。</p>
+              <div class="form-field">
+                <label>パスワード（初期値: <code>1234</code>）</label>
+                <input type="password" id="login-pw-input" placeholder="パスワードを入力" autofocus />
+              </div>
+              <p id="login-err-msg" style="color:var(--danger);font-size:12px;display:none;"></p>
+              <div class="small-hint" style="margin-top:10px;padding:8px;background:var(--bg-sub);border-radius:6px;">
+                ※ 本ロックはブラウザ上の誤操作防止・簡易閲覧制御を目的としており、暗号化による秘匿や強固な認証ではありません。実在の個人情報や写真は公開リポジトリや公開URLに含めないでください。
+              </div>
+            `,
+            [
+              { label: "キャンセル" },
+              {
+                label: "ロック解除",
+                className: "primary",
+                onClick: () => {
+                  const pwInput = document.getElementById("login-pw-input");
+                  const errMsg = document.getElementById("login-err-msg");
+                  const hashed = store.sha256(pwInput.value || "");
+                  if (hashed === st.passwordHash) {
+                    st.isLocked = false;
+                    closeModal();
+                    updateHeaderAndLocks();
+                    renderDrawer();
+                    showToast("管理者モードでロックを解除しました。", "success");
+                  } else {
+                    errMsg.textContent = "パスワードが一致しません。";
+                    errMsg.style.display = "block";
+                  }
+                }
+              }
+            ]
+          );
+
+          setTimeout(() => {
+            const inp = document.getElementById("login-pw-input");
+            if (inp) {
+              inp.focus();
+              inp.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                  els.modalFooter.querySelector(".primary").click();
+                }
+              });
+            }
+          }, 30);
+        }
+
+        function openChangePasswordModal() {
+          const st = store.getState();
+          if (st.isLocked) return;
+
+          openModal(
+            "管理者パスワードの変更",
+            `
+              <div class="form-field">
+                <label>現在のパスワード</label>
+                <input type="password" id="pw-current" />
+              </div>
+              <div class="form-field">
+                <label>新しいパスワード（4文字以上推奨）</label>
+                <input type="password" id="pw-new" />
+              </div>
+              <div class="form-field">
+                <label>新しいパスワード（確認）</label>
+                <input type="password" id="pw-confirm" />
+              </div>
+              <p id="pw-change-err" style="color:var(--danger);font-size:12px;display:none;"></p>
+            `,
+            [
+              { label: "キャンセル" },
+              {
+                label: "変更を保存",
+                className: "primary",
+                onClick: () => {
+                  const cur = document.getElementById("pw-current").value || "";
+                  const nw = document.getElementById("pw-new").value || "";
+                  const cf = document.getElementById("pw-confirm").value || "";
+                  const errEl = document.getElementById("pw-change-err");
+
+                  if (store.sha256(cur) !== st.passwordHash) {
+                    errEl.textContent = "現在のパスワードが正しくありません。";
+                    errEl.style.display = "block";
+                    return;
+                  }
+                  if (nw.length < 4) {
+                    errEl.textContent = "新しいパスワードは4文字以上で入力してください。";
+                    errEl.style.display = "block";
+                    return;
+                  }
+                  if (nw !== cf) {
+                    errEl.textContent = "確認用パスワードが一致しません。";
+                    errEl.style.display = "block";
+                    return;
+                  }
+
+                  st.passwordHash = store.sha256(nw);
+                  st.isDefaultPassword = st.passwordHash === store.DEFAULT_PW_HASH;
+                  persistAndWarn();
+                  closeModal();
+                  updateHeaderAndLocks();
+                  showToast("パスワードを更新しました。", "success");
+                }
+              }
+            ]
+          );
+        }
+
+        function downloadFile(filename, content, mimeType) {
+          const blob = new Blob([content], { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function exportJson() {
+          const st = store.getState();
+          if (st.isLocked) return;
+          const payload = {
+            appName: "つむぎ",
+            version: "5.0",
+            topId: st.topId,
+            viewMode: st.viewMode,
+            people: st.people,
+            relations: st.relations
+          };
+          downloadFile("tsumugi-v5-backup.json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
+          showToast("JSONファイルを書き出しました。", "success");
+        }
+
+        function exportCsv() {
+          const st = store.getState();
+          if (st.isLocked) return;
+          const headers = ["id", "name", "role", "gender", "birth", "era", "job", "trait", "photoNote"];
+          const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+          const lines = [headers.join(",")];
+          for (const p of st.people) {
+            lines.push(headers.map((k) => esc(p[k])).join(","));
+          }
+          const bom = "\uFEFF";
+          downloadFile("tsumugi-v5-people.csv", bom + lines.join("\r\n"), "text/csv;charset=utf-8");
+          showToast("CSVファイルを出力しました。", "success");
+        }
+
+        function exportLockedHtml() {
+          const st = store.getState();
+          if (st.isLocked) return;
+
+          const payload = {
+            appName: "つむぎ",
+            version: "5.0",
+            storageNamespace: "locked_" + Date.now().toString(36),
+            topId: st.topId,
+            viewMode: st.viewMode,
+            passwordHash: st.passwordHash,
+            people: st.people,
+            relations: st.relations
+          };
+          // HTML内の閉じscriptタグ誤認識を防ぐため </ を <\/ にエスケープ
+          const safeJson = JSON.stringify(payload).replace(/<\//g, "<\\/");
+
+          // 現在のDOMから動的な表示要素をクリアしたクリーンな複製を作成して書き出す
+          const clone = document.documentElement.cloneNode(true);
+          const clearById = (id) => {
+            const el = clone.querySelector("#" + id);
+            if (el) el.innerHTML = "";
+          };
+          clearById("tree-svg");
+          clearById("tree-nodes");
+          clearById("drawer-body");
+          clearById("modal-body");
+          clearById("modal-footer");
+          clearById("toast-container");
+          clearById("top-person-select");
+
+          const drawerClone = clone.querySelector("#detail-drawer");
+          if (drawerClone) drawerClone.classList.add("hidden");
+          const modalClone = clone.querySelector("#modal-backdrop");
+          if (modalClone) modalClone.classList.add("hidden");
+          const pwBannerClone = clone.querySelector("#default-pw-banner");
+          if (pwBannerClone) pwBannerClone.classList.add("hidden");
+          const warnBannerClone = clone.querySelector("#storage-warn-banner");
+          if (warnBannerClone) warnBannerClone.classList.add("hidden");
+
+          const embeddedEl = clone.querySelector("#tsumugi-embedded-data");
+          if (embeddedEl) embeddedEl.textContent = safeJson;
+
+          const fullHtml = "<!DOCTYPE html>\n" + clone.outerHTML;
+          downloadFile("tsumugi-v5-locked.html", fullHtml, "text/html;charset=utf-8");
+          showToast("閲覧ロック状態で開くHTMLファイルを書き出しました。", "success");
+        }
+
+        function handleJsonImport(file) {
+          const st = store.getState();
+          if (st.isLocked) return;
+
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = DomainLogic.validateImportedJson(String(reader.result || ""));
+            if (!result.ok) {
+              // 重要：現在データ・localStorageは一切置き換えずエラー一覧モーダルを表示
+              openModal(
+                `JSON事前検査エラー（${result.errors.length}件）— 読み込みを中止しました`,
+                `
+                  <p>データに問題が見つかったため、<strong>現在の表示データおよび保存済みデータは一切変更していません</strong>。以下の箇所を修正してから再度読み込んでください。</p>
+                  <ul class="error-list">
+                    ${result.errors
+                      .map(
+                        (err) => `
+                          <li class="error-item">
+                            <strong>[${escapeHtml(err.target)}] ${escapeHtml(err.message)}</strong>
+                            <div class="error-fix">修正ポイント: ${escapeHtml(err.fix)}</div>
+                          </li>
+                        `
+                      )
+                      .join("")}
+                  </ul>
+                `,
+                [{ label: "閉じる", className: "primary" }]
+              );
+              return;
+            }
+
+            st.people = result.data.people;
+            st.relations = result.data.relations;
+            st.topId = result.data.topId;
+            st.selectedId = result.data.topId;
+            if (["all", "focus", "ancestors"].includes(result.data.viewMode)) {
+              st.viewMode = result.data.viewMode;
+            }
+            persistAndWarn();
+            updateHeaderAndLocks();
+            renderTree();
+            closeDrawer();
+            showToast(`JSONを読み込みました（人物 ${st.people.length}名 / 関係 ${st.relations.length}件）。`, "success");
+          };
+          reader.readAsText(file, "utf-8");
+        }
+
+        function bindEvents() {
+          document.querySelectorAll("[data-mode]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const st = store.getState();
+              st.viewMode = btn.getAttribute("data-mode");
+              persistAndWarn();
+              updateHeaderAndLocks();
+              renderTree();
+            });
+          });
+
+          els.topSelect.addEventListener("change", () => {
+            const st = store.getState();
+            st.topId = els.topSelect.value;
+            st.selectedId = st.topId;
+            persistAndWarn();
+            renderTree();
+            if (!els.drawer.classList.contains("hidden")) {
+              renderDrawer();
+            }
+          });
+
+          document.getElementById("btn-close-drawer").addEventListener("click", closeDrawer);
+          document.getElementById("btn-modal-close").addEventListener("click", closeModal);
+          els.btnAuth.addEventListener("click", openLoginModal);
+          els.btnChangePw.addEventListener("click", openChangePasswordModal);
+          document.getElementById("btn-banner-change-pw").addEventListener("click", openChangePasswordModal);
+          document.getElementById("btn-close-storage-warn").addEventListener("click", () => {
+            els.storageWarnBanner.classList.add("hidden");
+          });
+
+          els.btnExportJson.addEventListener("click", exportJson);
+          els.btnCsv = els.btnExportCsv;
+          els.btnExportCsv.addEventListener("click", exportCsv);
+          els.btnExportHtml.addEventListener("click", exportLockedHtml);
+
+          els.btnImportJson.addEventListener("click", () => {
+            if (store.getState().isLocked) return;
+            els.jsonFileInput.value = "";
+            els.jsonFileInput.click();
+          });
+
+          els.jsonFileInput.addEventListener("change", () => {
+            const f = els.jsonFileInput.files && els.jsonFileInput.files[0];
+            if (f) handleJsonImport(f);
+          });
+
+          els.btnLoadSample.addEventListener("click", () => {
+            const st = store.getState();
+            if (st.isLocked) return;
+            openModal(
+              "架空サンプル家族データの読み込み",
+              "<p>現在の表示データを、検証用の架空サンプル家族（4世代・13名・19関係）へ置き換えますか？</p>",
+              [
+                { label: "キャンセル" },
+                {
+                  label: "サンプルを読み込む",
+                  className: "primary",
+                  onClick: () => {
+                    const sample = StateStore.createSampleDataset();
+                    st.people = sample.people;
+                    st.relations = sample.relations;
+                    st.topId = sample.topId;
+                    st.selectedId = sample.topId;
+                    closeModal();
+                    persistAndWarn();
+                    updateHeaderAndLocks();
+                    renderTree();
+                    closeDrawer();
+                    showToast("架空サンプル家族データを読み込みました。", "success");
+                  }
+                }
+              ]
+            );
+          });
+
+          els.btnResetSelf.addEventListener("click", () => {
+            const st = store.getState();
+            if (st.isLocked) return;
+            openModal(
+              "「自分1人」から新しく開始",
+              "<p>現在のデータを初期化し、「自分1人」の状態から新しく家系図を作成しますか？</p>",
+              [
+                { label: "キャンセル" },
+                {
+                  label: "初期化する",
+                  className: "danger",
+                  onClick: () => {
+                    const init = StateStore.createInitialSelfDataset();
+                    st.people = init.people;
+                    st.relations = init.relations;
+                    st.topId = init.topId;
+                    st.selectedId = init.topId;
+                    closeModal();
+                    persistAndWarn();
+                    updateHeaderAndLocks();
+                    renderTree();
+                    openDrawer(st.topId);
+                    showToast("「自分1人」の初期状態にしました。", "success");
+                  }
+                }
+              ]
+            );
+          });
+
+          // ズーム操作
+          document.getElementById("btn-zoom-in").addEventListener("click", () => {
+            zoom = Math.min(1.8, Math.round((zoom + 0.1) * 10) / 10);
+            renderTree();
+          });
+          document.getElementById("btn-zoom-out").addEventListener("click", () => {
+            zoom = Math.max(0.5, Math.round((zoom - 0.1) * 10) / 10);
+            renderTree();
+          });
+          els.btnZoomReset.addEventListener("click", () => {
+            zoom = 1;
+            renderTree();
+          });
+
+          // キャンバスドラッグでのスクロール移動
+          let dragging = false;
+          let startX = 0;
+          let startY = 0;
+          let scrollL = 0;
+          let scrollT = 0;
+
+          els.canvasArea.addEventListener("mousedown", (e) => {
+            if (e.target.closest(".person-card")) return;
+            dragging = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            scrollL = els.canvasArea.scrollLeft;
+            scrollT = els.canvasArea.scrollTop;
+            els.canvasArea.classList.add("dragging");
+          });
+
+          window.addEventListener("mousemove", (e) => {
+            if (!dragging) return;
+            els.canvasArea.scrollLeft = scrollL - (e.clientX - startX);
+            els.canvasArea.scrollTop = scrollT - (e.clientY - startY);
+          });
+
+          window.addEventListener("mouseup", () => {
+            if (dragging) {
+              dragging = false;
+              els.canvasArea.classList.remove("dragging");
+            }
+          });
+        }
+
+        function init() {
+          bindEvents();
+          updateHeaderAndLocks();
+          renderTree();
+        }
+
+        return {
+          init: init,
+          store: store
+        };
+      })();
+
+      // 自動テストや開発時の参照用に公開（本番動作には影響しない）
+      window.TsumugiV5 = {
+        StateStore: StateStore,
+        DomainLogic: DomainLogic,
+        TreeLayout: TreeLayout,
+        SvgRenderer: SvgRenderer,
+        AppUI: AppUI
+      };
+
+      AppUI.init();
+    })();
+  </script>
+</body>
+</html>
