@@ -14,6 +14,7 @@ tsumugi/
 ├── .gitignore                         # outputs/ やローカル実データの除外設定
 ├── docs/
 │   ├── antigravity-instructions.md    # プロジェクト共通の設計制約（カスタム指示本体）
+│   ├── git-workflow.md                # Git運用自動化指示書（ブランチ・コミット・安全ガード）
 │   └── specification-v5.md            # つむぎ v5 詳細設計仕様書
 ├── samples/
 │   └── sample-family-v5.json          # 動作確認用の架空家族データ（4世代・実親子/養親子/配偶/兄弟）
